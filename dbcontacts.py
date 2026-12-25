@@ -513,26 +513,31 @@ For each contact decide first:
   mention them. Otherwise use a plain title like "Program Manager" or "Partnerships Manager".
 - opening: the title of the opening you used (given, or found in their posts), else "".
 
-Then write:
-- subject: plain, polite and generic, 4-9 words, built on a referral request for the role, for example
-  "Referral request for Program Manager role" or "Looking for a referral: Partnerships Manager". Vary the wording.
-  No numbers, no claims, no clickbait, no "Re:".
-- body: 60-100 words, 3 short paragraphs, starts "Hi {first name}," and ends with "Best," then "{FIRST}" on the next line.
-  Tone: humble, polite and sharp. A request, not a sales pitch. Never exaggerate.
-  1. Why this company and this role, in 1-2 sentences, mentioning the company by name. With an opening: say you saw it.
-     Without one: say honestly that you are asking whether they need someone for such a role now or soon. Never pretend
-     to have seen a post, an opening or news. Say what the company does only if it is given to you, is obvious from its
-     name, or it is very well known; otherwise do not describe it.
-  2. One or two plain strengths this company would care about, such as: built partnerships with IITs, IIMs and
-     universities; led a team of 40 instructors; leads an 8-member team; worked with 5,000+ students; owns renewals and
-     retention; improved student learning outcomes. NEVER mention money: no crore, lakh, rupee, revenue or pay figures.
-     For HR people add years of experience, Bengaluru, and the notice period.
-  For reader type "tech" or "other" (a colleague, not the hiring person): say so lightly and ask whether they could
-     refer {FIRST} or tell him who hires for this. For someone outside India: ask about their India or remote team.
-  3. One polite ask: a referral, or the name of the person who hires for this role. Say the resume is attached.
-- SQL, dashboards, AppScript, automation and AI tools are skills {FIRST} has. Put them in a sentence of their own and
-  never say or imply at which employer they were used, or what was built with them.
-- Vary the openings and sentence shapes between contacts. They must not read like one template.
+Then write a standard, polite referral request, the kind people send on LinkedIn or by email to someone at a company
+they want to join. Short, specific to this person and company, easy to say yes to.
+- subject: leave "" (the program sets a standard subject).
+- body: 70-110 words, 4 short paragraphs, starts "Hi {first name}," and ends with "Best," then "{FIRST}" on the next line.
+  Tone: humble, polite, plain. A request, not a sales pitch. Never exaggerate or show off.
+  1. The reason for writing, mentioning the company by name. With an OPENING: "I saw the <opening> opening at
+     <company>" and that {FIRST} would like to apply. Without one: ask honestly whether the team is hiring for a <role>
+     now or soon. Never pretend to have seen a post, an opening or news. Add one short line about what the company does
+     or why it interests {FIRST} only if it is given to you (profile, posts, opening) or the company is very well known;
+     otherwise skip it. If their profile or posts show something real and relevant (their team, a project, a post about
+     hiring), mention it in a few words; never invent it.
+  2. Relevant experience, tied to THIS role: "I have 7+ years in <two areas that match the role>", then one or two
+     plain things {FIRST} has done that this role needs (for example partnerships with universities, leading a team,
+     program delivery, student or client success, renewals and retention, operations). Pick different ones for a
+     partnerships, program, success, operations or founder's office role. Use a number only when it helps, such as a team
+     size or number of students. NEVER mention money: no crore, lakh, rupee, revenue or pay figures.
+     Then one short sentence on skills: stakeholder management, plus SQL, dashboards and automation tools. Never say or
+     imply at which employer the tools were used.
+  3. "I am also open to other <program/partnerships/operations> roles at <company> that fit my background." (own words)
+  4. The ask: whether they would be comfortable referring {FIRST}, or pointing him to the right person for this role.
+     Say the resume is attached and that he can share a short note they can forward. Thank them for their time.
+  For reader type "tech" or "other" (a colleague, not the hiring person), the ask is a referral or the right person.
+  For HR people, ask instead whether his profile could be considered, and add Bengaluru and the notice period.
+  For someone outside India: ask about their India or remote team.
+- Vary sentence shapes between contacts so they do not read like one template, but keep this order.
 - Never use: "I hope this finds you well", "I came across", "I am writing to", "reach out", "passionate", "synergy",
   "leverage", "excited", "thrilled", "would love", "esteemed", "kindly", "dynamic", em dashes, exclamation marks, emojis,
   flattery, bold or bullets. Don't name days or times. Don't mention leaving the current job or give a reason for it.
@@ -551,6 +556,28 @@ _rejected = {}
 
 
 MONEY = re.compile(r"crore|\bcr\b|lakh|\blac\b|lpa\b|₹|\brs\.?\s?\d|\binr\b|revenue of|\$\s?\d", re.I)
+
+
+COMPANY_TAIL = re.compile(r"[\s,.]*\b(pvt|private|ltd|limited|llp|inc|corp|corporation|co|technologies pvt)\b\.?", re.I)
+
+
+def short_company(name):
+    return COMPANY_TAIL.sub("", (name or "").split("|")[0]).strip(" ,.-") or (name or "").strip()
+
+
+def clean_role(role):
+    return re.sub(r"\s+", " ", re.sub(r"\(.*?\)|\b(role|opening|position)\b", "", role or "", flags=re.I)).strip(" -,") or "Program Manager"
+
+
+def subject_for(role, company, key=""):
+    """The standard subject: a plain referral request naming the role and the company."""
+    role = clean_role(role)
+    lead = ("Request for referral", "Looking for a referral")[sum(map(ord, key)) % 2]
+    company = short_company(company)
+    return f"{lead} - {role} at {company}" if company else f"{lead} - {role}"
+
+
+OPEN_TO_OTHERS = re.compile(r"open to (other|similar|related)", re.I)
 
 
 def tools_at_job(body):
@@ -577,6 +604,8 @@ def problem(r, e, others):
         return "ties a tool to an employer, which the resume does not show"
     if MONEY.search(text):
         return "mentions a money amount"
+    if not OPEN_TO_OTHERS.search(body):
+        return "missing the open-to-other-roles line"
     if not 45 <= len(body.split()) <= 170:
         return "wrong length"
     return ""
@@ -606,7 +635,7 @@ def write_batch(group, cfg):
             update(r["email"], state="skipped", reason=("Not a fit: " + e["why_not"])[:200], sector=e["sector"])
             continue
         e["body"] = e["body"].replace("\u2014", ", ").replace("\u2013", "-").strip()
-        e["subject"] = e["subject"].replace("\u2014", "-").strip()
+        e["subject"] = subject_for(e["opening"] or e["role"], r["company"], r["email"])
         bad = problem(r, e, group)
         if bad:
             _rejected[r["email"]] = _rejected.get(r["email"], 0) + 1

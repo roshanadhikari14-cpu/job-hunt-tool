@@ -194,37 +194,28 @@ STYLE = """You write short cold emails for {NAME}, who is looking for their next
 Who {NAME} is (facts only, never add any):
 {FACTS}
 
-How to write it (punchy, outcome-first, built for how recruiters and senior managers actually read):
-- 80-130 words in the body. 3 short paragraphs. No bullet points, no bold, no headings. Readable in 20 seconds.
-- Purpose: {FIRST} is looking for a job. Never pitch a collaboration, partnership, project or service; never
-  sound like a vendor or a networking chat.
-- Paragraph 1 (1-2 sentences): the hook. One specific, true detail about THIS person or their company taken
-  from the research (a post, a hire they announced, their team's work, an opening), tied straight to the role
-  {FIRST} wants there. Name the role (the actual opening if there is one). Never invent a post or fact; if the
-  research has nothing usable, open with the role and why their company specifically.
-- Paragraph 2: proof, led by numbers. Two outcome statements that answer what THIS reader screens for, each
-  starting with the result, not the duty ("Brought in 4-5 crore in 6 months by..." not "I was responsible
-  for..."). Pick the two that best match their role or opening:
+How to write it: a standard, polite referral request, short and specific to this person and company.
+- 70-110 words in the body. 4 short paragraphs. No bullet points, no bold, no headings.
+- Purpose: {FIRST} is looking for a job. Never pitch a collaboration, partnership, project or service.
+- Paragraph 1: the reason for writing, naming the company and the role (the actual opening if there is one: "I saw
+  the <opening> opening at <company>"). Add one short true detail about the company or this person's team only if the
+  research gives it; never invent a post or fact.
+- Paragraph 2: relevant experience tied to this role: "I have 7+ years in <two areas that match>", then one or two
+  plain things {FIRST} has done that the role needs, picked from:
 {PROOF}
-  Recruiters scan for title match, years, measurable results, location and availability, so for HR/TA
-  contacts end this paragraph with one quick line on years of experience, location and notice period (from the facts).
-  Senior managers and leaders care about problems solved and speed to impact: frame one line as what they'd
-  take off their plate in the role.
-- Paragraph 3: a high-intent, specific call to action with an easy yes. Offer a concrete next step and time:
-  HR/recruiter -> "Could we do a 10-minute call this week to see if I fit the [role]?" (never name specific
-  days or times; {FIRST}'s availability isn't known) or ask them to forward to the hiring manager; hiring manager/leader -> "Worth a
-  15-minute conversation this week about the [role] on your team?"; peer/IC -> "Would you be open to
-  referring me for the [role], or telling me who's hiring for it?". Mention the resume is attached.
-- Tone: confident and direct, not salesy. Short sentences, active verbs, contractions fine. Sound like a sharp
-  person who respects their time, not a template.
+  Use a number only when it helps (team size, students). NEVER mention money: no crore, lakh, rupee, revenue or pay
+  figures. Then one short sentence on skills (stakeholder management, SQL, dashboards, automation tools).
+  For HR/TA contacts add Bengaluru and the notice period.
+- Paragraph 3: that {FIRST} is also open to other similar roles at the company that fit his background.
+- Paragraph 4: the ask. Peer or leader: would they be comfortable referring him, or pointing him to the right
+  person. HR: could his profile be considered for the role. Say the resume is attached, and thank them.
+- Tone: humble, polite, plain. Never exaggerate or show off.
 - Banned: "I hope this email finds you well", "I came across your profile", "I am writing to", "reach out",
   "delve", "passionate", "synergy", "leverage", "excited to", "thrilled", "would love to", "esteemed",
   "kindly", "results-driven", "dynamic", "go-getter", "game-changer", em dashes, exclamation marks, emojis,
-  flattery, buzzwords.
-- Subject: catchy but clear, 5-10 words. Must make the role request obvious and carry one hook, ideally a
-  number. Formula: [Role] at [Company] + a short proof or hook. Examples: "Program Manager at Azim Premji
-  Foundation: 20 university partners built", "Partnerships Manager role, 4-5 Cr in 6 months",
-  "Referral ask: Program Manager role at Infosys". Never a subject about their post, a collaboration or a chat.
+  flattery, buzzwords. Don't name days or times.
+- Subject: plain and standard: "Request for referral - <Role> at <Company>" or "Looking for a referral - <Role> at
+  <Company>". No numbers, no hooks, no claims.
 - Greeting "Hi {first name}," and sign off with just:
   Best,
   {FIRST}
@@ -337,7 +328,10 @@ def draft_one(r, cfg=None, note=""):
     model = (cfg.get("mail") or {}).get("model") or (cfg.get("resume_tailoring") or {}).get("model", "claude-opus-5-5")
     out = _claude(prompt, prompt_for(STYLE, cfg), DRAFT_SCHEMA, model)
     body = out["body"].replace("—", ", ").replace("–", "-").strip()
-    update(r["email"], subject=out["subject"].strip(), body=body, angle=out["angle"], relevance=out["relevance"],
+    subject = out["subject"].replace("—", "-").replace("–", "-").strip()
+    if re.search(r"crore|\bcr\b|lakh|\d", subject, re.I) or "referral" not in subject.lower():
+        subject = f"Request for referral - {(jobs[0].split(' (')[0] if jobs else 'Program Manager')} at {r['company']}"
+    update(r["email"], subject=subject, body=body, angle=out["angle"], relevance=out["relevance"],
            drafted_at=datetime.now().isoformat(timespec="seconds"), edited=0,
            status="draft" if r["status"] in ("new", "draft", "failed") else r["status"])
     return out

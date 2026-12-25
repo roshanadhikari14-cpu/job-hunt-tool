@@ -394,16 +394,22 @@ Who {NAME} is (facts only, never add, round up or combine any):
 Proof points:
 {PROOF}
 
-- subject: plain and polite, names the role, for example "Application for Program Manager role - {FIRST}" or
-  "Referral request: Partnerships Manager". No numbers or claims. If the post asks for a subject line format, follow it.
-- body: 70-110 words, 3 short paragraphs. First line must be exactly the GREETING given. Ends with "Best," then "{FIRST}".
-  Tone: humble, polite and sharp. Never exaggerate.
-  1. That {FIRST} saw the post on LinkedIn for this role, and one line tying a real requirement in it to the experience.
-     When WRITING TO says "not the person who posted", say the company's post, not "your post".
-  2. One or two plain strengths that answer what the post asks for (team led, partnerships with universities, students
-     worked with, renewals and retention). NEVER mention money: no crore, lakh, rupee, revenue or pay figures. Add total
-     years of experience, Bengaluru and the notice period. If the post needs something {FIRST} does not have, do not claim it.
-  3. Resume is attached, and one easy ask for a short call.
+- subject: only if the post asks for a subject line format, follow it exactly; otherwise leave "" (the program sets a
+  standard one).
+- body: 70-110 words, 4 short paragraphs. First line must be exactly the GREETING given. Ends with "Best," then "{FIRST}".
+  Tone: humble, polite, plain. Never exaggerate or show off.
+  1. That {FIRST} saw the <role> opening at <company> (on LinkedIn) and would like to be considered. When WRITING TO
+     says "not the person who posted", say the company's post, not "your post", and ask for a referral. Add one short
+     line about the company or team only if the post says it; never invent it.
+  2. Relevant experience tied to what the post asks for: "I have 7+ years in <two areas that match>", then one or two
+     plain things {FIRST} has done that this role needs (partnerships with universities, leading a team, program
+     delivery, student or client success, renewals and retention, operations). Use a number only when it helps, such as
+     a team size. NEVER mention money: no crore, lakh, rupee, revenue or pay figures. Then one short sentence on skills
+     (stakeholder management, SQL, dashboards, automation tools). If the post needs something {FIRST} does not have, do
+     not claim it.
+  3. "I am also open to other <similar> roles at <company> that fit my background." (own words; "your team" if no company)
+  4. Bengaluru and the notice period in a few words, resume attached, and one easy ask: a short call, or a referral
+     when not writing to the person who posted. Thank them.
 - If the post asks for details: give only those in the facts. For current or expected pay, say they can be shared on a call;
   never write a pay figure.
 - Never use: "I hope this finds you well", "I came across", "I am writing to", "reach out", "passionate", "leverage",
@@ -434,6 +440,8 @@ def problem(r, subject, body):
         return "money amount mentioned"
     if "\n" in subject or not 5 <= len(subject) <= 150:
         return "bad subject"
+    if not dbc.OPEN_TO_OTHERS.search(body):
+        return "missing the open-to-other-roles line"
     return "" if 50 <= len(body.split()) <= 190 else "wrong length"
 
 
@@ -451,6 +459,10 @@ def write_one(r, cfg):
                              mailer.prompt_for(WRITE, cfg), W_OUT, model)
         body = out["body"].replace("\u2014", ", ").replace("\u2013", "-").strip()
         subject = out["subject"].replace("\u2014", "-").replace("\u2013", "-").strip()
+        if not (subject and re.search(r"subject", r["how"] or "", re.I)):
+            subject = (dbc.subject_for(r["role"], r["company"], r["key"]) if "not the person who posted" in who
+                       else f"Application for {dbc.clean_role(r['role'])} role"
+                       + (f" - {dbc.short_company(r['company'])}" if r["company"] else ""))
         bad = problem(r, subject, body)
         if not bad:
             break
