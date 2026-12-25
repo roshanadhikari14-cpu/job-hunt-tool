@@ -4,6 +4,8 @@ Steps, one after another:
   1. LinkedIn hiring posts: a long search in rounds (last week's posts, every role search plus work-from-home searches),
      with long pauses so LinkedIn does not restrict the account. Posts with a recruiter email get a drafted email.
   2. Job portals: LinkedIn jobs, IIM Jobs, colleges, Naukri, Indeed and Glassdoor, plus contacts at those companies.
+     Then the careers pages of the companies in your contact database (careers.py), and every job description
+     that prints an email becomes a lead with a drafted email (postjobs.py jds).
   3. College and company websites: emails they publish on their own contact, careers and placement pages.
   4. Status report and the daily copy of the database to Oracle.
 
@@ -28,6 +30,8 @@ LOG = ROOT / "logs" / "research.log"
 STEPS = [
     ("LinkedIn hiring posts", ["postjobs.py", "deep", "4", "20"]),
     ("Job portals", ["main.py", "--scan", "--headless"]),
+    ("Company careers pages", ["careers.py"]),
+    ("Leads from job descriptions", ["postjobs.py", "jds"]),
     ("Website emails", ["site_emails.py"]),
     ("Status report", ["status.py"]),
     ("Oracle backup", ["oracle_backup.py"]),
@@ -119,6 +123,11 @@ def data():
         "posts": posts,
         "labels": LABEL,
     }
+    try:
+        import careers
+        out["careers"] = careers.data()
+    except Exception as e:                       # the page still shows the rest
+        out["careers"] = {"rows": [], "checked": 0, "with_feed": 0, "error": str(e)[:200]}
     con.close()
     return out
 

@@ -1244,7 +1244,7 @@
   .rp-st { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
   .rp-st.replied { background: rgba(22,163,74,.12); color: #15803d; }
   .rp-st.bounced { background: rgba(220,38,38,.10); color: #b91c1c; }
-  #rp-table .muted, #rs-table .muted, #rs-runs .muted { color: var(--faint); font-size: 12px; }
+  #rp-table .muted, #rs-table .muted, #rs-runs .muted, #cr-table .muted { color: var(--faint); font-size: 12px; }
   .rp-num { text-align: right; font-variant-numeric: tabular-nums; }
 </style>
 </head>
@@ -1312,6 +1312,18 @@
     <div class="rp-two">
       <div class="card contacts-card"><h3>New jobs by source</h3><div class="table-wrap"><table class="ctable rp-days" id="rs-src"></table></div></div>
       <div class="card contacts-card"><h3>Recent research runs</h3><div class="table-wrap"><table class="ctable rp-days" id="rs-runs"></table></div></div>
+    </div>
+    <h2 class="section">Openings on company careers pages <span class="count-pill" id="cr-count"></span></h2>
+    <div class="card contacts-card">
+      <p class="hint" id="cr-hint"></p>
+      <div class="contacts-bar">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="cr-q" placeholder="Search company, role, location" aria-label="Search careers openings">
+        </label>
+        <select id="cr-has" aria-label="Contacts"><option value="">All openings</option><option value="yes">You have contacts there</option><option value="no">No contacts: apply or refer yourself</option></select>
+      </div>
+      <div class="table-wrap"><table class="ctable" id="cr-table"></table></div>
     </div>
     <h2 class="section">Hiring posts with a recruiter email (last 7 days) <span class="count-pill" id="rs-count"></span></h2>
     <div class="card contacts-card">
@@ -2608,8 +2620,20 @@ async function loadResearch() {
     `<tr><td>${r.run}</td><td>${r.steps.map(s => `${s.ok ? '' : '⚠ '}${esc(s.step)} <span class="muted">${s.mins}m</span>`).join('<br>')}</td>
      <td>${Object.entries(r.found).map(([k, v]) => `${esc(RS.labels[k] || k.replace('jobs_', ''))}: ${v}`).join('<br>') || '-'}</td></tr>`).join('')
     : '<tr><td colspan="3" class="muted">The first recorded run appears here after it finishes.</td></tr>') + '</tbody>';
-  renderResearch();
+  renderResearch(); renderCareers();
 }
+function renderCareers() {
+  const c = (RS && RS.careers) || { rows: [] }, q = $('cr-q').value.trim().toLowerCase(), h = $('cr-has').value;
+  $('cr-hint').textContent = `Careers pages of ${c.with_feed || 0} companies are read every day (${c.checked || 0} companies checked so far). ` +
+    'Where you have contacts, the database mailer writes to them first and names the opening. Otherwise open the job and apply, or ask someone you know there for a referral.';
+  const rows = c.rows.filter(r => (!h || (h === 'yes' ? r.contacts > 0 : !r.contacts)) && (!q || [r.company, r.title, r.location].join(' ').toLowerCase().includes(q)));
+  $('cr-count').textContent = rows.length;
+  $('cr-table').innerHTML = '<thead><tr><th>Found</th><th>Company</th><th>Role</th><th>Location</th><th class="rp-num">Your contacts</th><th>Job</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td>${(r.first_seen || '').slice(0, 10)}</td><td><b>${esc(r.company)}</b></td><td>${esc(r.title)}</td><td>${esc(r.location || '')}</td>
+      <td class="rp-num">${r.contacts ? r.contacts + (r.emailed ? ` <span class="muted">(${r.emailed} emailed)</span>` : '') : '<span class="muted">none</span>'}</td>
+      <td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">open</a>` : ''}</td></tr>`).join('') + '</tbody>';
+}
+['cr-q', 'cr-has'].forEach(id => $(id).addEventListener('input', renderCareers));
 function researchRows() {
   const q = $('rs-q').value.trim().toLowerCase();
   return (RS ? RS.posts : []).filter(r => !q || [r.person, r.company, r.role, r.email].join(' ').toLowerCase().includes(q));
