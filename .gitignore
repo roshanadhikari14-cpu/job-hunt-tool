@@ -1,0 +1,22 @@
+# Personal data and secrets: never commit
+config.yaml
+about_me.md
+applications.db*
+restored-*.db
+browser_profile/
+resume/
+resumes/
+logs/
+dont_email.txt
+database contact/
+jetup/
+*.zip
+*.xlsx
+*.csv
+*.pdf
+dashboard.html
+.claude/
+# Python
+.venv/
+__pycache__/
+*.pyc

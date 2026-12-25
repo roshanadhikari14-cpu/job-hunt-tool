@@ -1,0 +1,350 @@
+# =====================================================================
+#  Job Auto-Apply configuration — EXAMPLE. Copy to config.yaml and fill in YOUR details.
+#  Lines marked TODO need your input before turning dry_run off.
+# =====================================================================
+
+profile:
+  resume_path: "resume/resume.pdf"
+  full_name: "Your Full Name"
+  phone: "9999999999"             # 10 digits, no +91
+  email: "you@gmail.com"   # chosen in LinkedIn's email drop-down when available
+  city: "Bengaluru"
+  linkedin_url: "https://www.linkedin.com/in/your-profile/"
+  # One sentence used in the dashboard's follow-up note after you apply
+  followup_line: "One sentence about your strongest result, used in follow-up notes."
+
+search:
+  # Searched in this order; the daily limit often fills up, so best-fit searches go first.
+  keywords:
+    - "University Partnerships"
+    - "Institutional Partnerships"
+    - "Partnerships Manager"
+    - "Program Head"
+    - "Program Manager"
+    - "Operations Manager"
+    - "Strategic Partnerships"
+    - "Alliances Manager"
+    - "Corporate Relations"
+    - "Education Partnerships"
+    - "Head of Partnerships"
+    - "Program Director"
+    - "Student Success Manager"
+    - "Chief of Staff"
+  # "Remote" searches work-from-home jobs anywhere in India
+  locations:
+    - "Remote"
+    - "Bengaluru"
+    - "Dehradun"
+  date_posted: "week"         # 24h | week | month | any  (week = more jobs; already-seen ones are skipped)
+  experience_years: 7         # used by Naukri's experience filter
+  # A job title must contain at least one of these, otherwise it is ignored
+  # (Naukri's search returns many loosely related jobs). Empty list = no check.
+  title_must_include: ["program", "programme", "student success", "placement", "operations", "partnership", "alliance",
+                       "institution", "university", "academic", "campus", "relations",
+                       "project manager", "growth", "strategy", "chief of staff", "head"]
+  # Jobs whose title / company contains any of these words (whole words) are skipped
+  blacklist_title: ["intern", "trainee", "fresher", "teacher", "tutor", "professor", "lecturer", "faculty", "administrative staff", "software", "developer", "programmer",
+                    # technical / engineering programs that don't fit an edtech-partnerships profile
+                    "asic", "rtl", "vlsi", "semiconductor", "silicon", "chip", "firmware", "embedded", "hardware",
+                    "devsecops", "devops", "cybersecurity", "security", "sap", "s/4hana", "cloud", "network",
+                    "data", "ai", "ml", "machine learning", "technical program", "tpm", "it program",
+                    "design engineer", "engineering manager", "capital project", "construction", "warehouse",
+                    # sales / banking / junior roles
+                    "sales", "fmcg", "bank", "branch", "wholesale", "distribution", "back office",
+                    "executive", "finance", "pharma", "relationship manager", "it", "tax", "audit",
+                    "loan", "lending", "dsa", "credit", "collection", "mechanical", "programming", "sql",
+                    "anti money laundering", "glazing", "plant", "estimation",
+                    "counsellor", "counselor", "psychology", "validation", "bpo"]
+  max_per_company_per_day: 2  # never apply to more than this many jobs at one company in a day
+  blacklist_company: []
+
+portals:
+  linkedin:
+    enabled: true
+    email: ""                 # leave blank; log in once with --login
+    password: ""
+    # 0 = only collect LinkedIn jobs for the dashboard. LinkedIn currently blocks automated
+    # submits ("This job is now closed"), so apply to LinkedIn jobs from the dashboard yourself.
+    max_applications: 0
+    max_pages: 5              # 25 jobs per page
+    # false = also list jobs that apply on the company site (shown as "Apply manually"
+    # on the dashboard); the tool only auto-applies to Easy Apply jobs either way.
+    easy_apply_only: false
+    collect_descriptions: true  # save each job's description so tailored resumes can be made
+    # 1 Internship, 2 Entry, 3 Associate, 4 Mid-Senior, 5 Director, 6 Executive
+    experience_levels: [3, 4, 5]
+    # 1 On-site, 2 Remote, 3 Hybrid  (empty = any)
+    work_types: []
+    locations: []             # optional override of search.locations
+
+  naukri:
+    enabled: true
+    email: ""
+    password: ""
+    max_applications: 30
+    max_pages: 5              # 20 jobs per page
+    refresh_resume: true      # re-upload resume daily so profile shows as "updated today"
+    job_age_days: 3           # look back 3 days (more good matches than only the last 24h)
+    locations: []
+
+  iimjobs:
+    enabled: true             # collect openings for the dashboard; you apply to these yourself
+    max_pages: 2              # 50 jobs per page, per keyword and city
+    search_locations: ["bangalore", "remote", "dehradun"]   # IIMjobs' own city filter
+    max_age_days: 14          # skip anything posted more than 2 weeks ago
+    locations_match: ["bangalore", "bengaluru", "dehradun", "remote", "work from home", "anywhere", "multiple locations", "any location"]
+
+# Answers to screening questions. The first key found (case-insensitive)
+# inside the question text wins, so put more specific phrases first.
+answers:
+  "expected ctc": "23"                   # lakhs
+  "expected salary": "2300000"           # rupees
+  "current ctc": "17.5"                  # lakhs
+  "current salary": "1750000"            # rupees
+  "notice period": "30"                  # days
+  "budget": "Yes"                        # open to lower salary offers
+  "negotiable": "Yes"
+  "work from home": "Yes"
+  "remote": "Yes"
+  "hybrid": "Yes"
+  "years of experience": "7"
+  "years of work experience": "7"
+  "total experience": "7"
+  "experience in sales": "2"
+  "experience in python": "1"
+  "experience with python": "1"
+  "experience in sql": "1"
+  "experience with sql": "1"
+  "relocate": "Yes"
+  "commut": "Yes"
+  "authorized to work": "Yes"
+  "legally": "Yes"
+  "sponsorship": "No"
+  "visa": "No"
+  "disability": "No"
+  "gender": "Prefer not to say"
+  "mobile": "9999999999"
+  "phone": "9999999999"
+  "email": "you@gmail.com"
+  "linkedin": "https://www.linkedin.com/in/your-profile/"
+  "city": "Bengaluru"
+  "location": "Bengaluru"
+  "english": "Professional"
+  "highest qualification": "B.Tech"
+  "degree": "Yes"
+  "bachelor": "Yes"
+  "b.tech": "Yes"
+  "engineering": "Yes"
+  "cgpa": "7.2"
+  "percentage": "72"
+  "graduation year": "2017"
+  "immediately": "No"
+
+default_answers:
+  text: "Yes"                 # used when no rule matches a text question
+  number: "4"                 # used when no rule matches a numeric question
+
+# Fit score (0-100) for every job: role 35, domain 20, experience 15, pay 15, location 15, minus
+# penalties for off-profile titles. Shown on the dashboard; Naukri only auto-applies at or above the
+# minimum. 75+ strong · 60-74 good · 45-59 weak · below 45 poor. Word lists can be overridden here
+# (role_tiers, good_domains, off_domains, title_penalties, good_locations); defaults are in fit.py.
+fit:
+  min_score_to_apply: 60
+  min_pay_lpa: 15          # never apply if the stated pay tops out below this
+  min_years_asked: 5       # mid-level and up: skip jobs asking e.g. 2-4 yrs
+
+# Extra job discovery with JobSpy (no login): Indeed + Glassdoor + Naukri for India.
+# Naukri openings it finds are auto-applied; Indeed/Glassdoor ones go to the dashboard.
+# (LinkedIn is left out: without a login it is rate-limited immediately; the browser bot covers it.)
+jobspy:
+  enabled: true
+  sites: ["naukri", "indeed", "glassdoor"]
+  results_per_search: 25
+  hours_old: 72                     # last 3 days
+  fetch_description_for: ["glassdoor"]   # Indeed includes descriptions; Glassdoor needs a page fetch
+  # Stricter than search.title_must_include: JobSpy results are broad ("Glazing Head", "Plant Head"...)
+  title_must_include: ["partnership", "alliance", "university", "institution", "academic", "campus",
+                       "education", "program", "programme"]
+
+# Company contacts shown on the dashboard (looked up on LinkedIn once per company)
+people:
+  enabled: true
+  max_companies_per_run: 40   # each company costs ~3-8 LinkedIn page loads; keep modest
+  per_company:                # up to 12 profiles per company; spare budget tops up companies found earlier
+    hr: 4                     # HR / recruiters / talent acquisition
+    manager: 4
+    senior: 4                 # directors, heads, VPs, founders
+
+# Work emails for those contacts, via an email-finder API (each contact is looked up only once)
+email_finder:
+  enabled: true
+  provider: "tomba"           # tomba (LinkedIn URL -> email; free tier) | hunter | apollo (paid plans only)
+  api_key: ""                 # Tomba key  (app.tomba.io -> API -> API keys), starts with ta_
+  api_secret: ""              # Tomba secret, starts with ts_
+  # apollo_key: "KD6ZOTzVW9nwudWFrMJwHg"   # Apollo free plan has no API access
+  max_lookups_per_run: 25     # keep within your free monthly credits
+
+# Resume tailored to each job description by Claude (never invents facts; only rephrases / reorders)
+resume_tailoring:
+  enabled: true
+  api_key: ""                 # your Anthropic API key (console.anthropic.com), or set ANTHROPIC_API_KEY
+  model: "claude-opus-5-5"
+  effort: "medium"
+  auto_for_naukri: true       # tailor + upload before each Naukri auto-apply; base resume restored after the run
+
+# Runs start only from the dashboard's "Apply now" button. Optional time limit, e.g. ["11:00", "20:00"];
+# empty = any time. (The automatic 8 AM Windows task is disabled; re-enable with: Enable-ScheduledTask JobAutoApply)
+run_window: []
+
+browser:
+  background: true            # open the bot's Chrome off-screen so it doesn't disturb your work
+  headless: false             # LinkedIn/Naukri block headless browsers
+  channel: "chrome"           # use installed Google Chrome; falls back to bundled Chromium
+  profile_dir: "browser_profile"
+
+dry_run: false                # true = fill forms but never submit
+
+# Outreach emails (dashboard → Mail tab). Sent only when you click Send, from your Gmail.
+# app_password: create one at https://myaccount.google.com/apppasswords (needs 2-step verification on),
+# then paste the 16 letters here. It is used only to send mail and to read replies to these emails.
+mail:
+  from: "you@gmail.com"
+  app_password: ""             # 16-letter Gmail app password (see setup guide)
+  gap_seconds: [40, 90]       # pause between emails so Gmail doesn't flag a burst
+  attach_resume: true
+
+# Colleges & universities: openings from each institution's LinkedIn jobs and its own careers page.
+# Add more as  - {name: "...", site: "https://...", location: "..."}  (careers: "url" if the page isn't found).
+colleges:
+  enabled: true
+  linkedin: true
+  careers_pages: true
+  # Deep search: each institution's own LinkedIn page (every job it posts, up to linkedin_pages x 25),
+  # more careers-page hops, and HR / placement / partnerships contacts for institutions not looked up yet.
+  deep: true
+  linkedin_pages: 2
+  careers_hops: 8
+  people_per_run: 15
+  institutions:
+    # Bengaluru
+    - {name: "Christ University", site: "https://christuniversity.in", location: "Bengaluru", aliases: ["christ"]}
+    - {name: "Jain University", site: "https://www.jainuniversity.ac.in", location: "Bengaluru", aliases: ["jain"]}
+    - {name: "PES University", site: "https://pes.edu", location: "Bengaluru", aliases: ["pes"]}
+    - {name: "REVA University", site: "https://www.reva.edu.in", location: "Bengaluru", aliases: ["reva"]}
+    - {name: "Alliance University", site: "https://www.alliance.edu.in", location: "Bengaluru", aliases: ["alliance"]}
+    - {name: "Presidency University", site: "https://presidencyuniversity.in", location: "Bengaluru", aliases: ["presidency"]}
+    - {name: "Dayananda Sagar University", site: "https://www.dsu.edu.in", location: "Bengaluru", aliases: ["dayananda", "sagar"]}
+    - {name: "M S Ramaiah University of Applied Sciences", site: "https://www.msruas.ac.in", location: "Bengaluru", aliases: ["ramaiah"]}
+    - {name: "CMR University", site: "https://www.cmr.edu.in", location: "Bengaluru", aliases: ["cmr"]}
+    - {name: "Azim Premji University", site: "https://azimpremjiuniversity.edu.in", location: "Bengaluru", aliases: ["azim", "premji"]}
+    - {name: "Atria University", site: "https://www.atriauniversity.edu.in", location: "Bengaluru", aliases: ["atria"]}
+    - {name: "RV University", site: "https://rvu.edu.in", location: "Bengaluru", aliases: ["rv"]}
+    - {name: "Chanakya University", site: "https://chanakyauniversity.edu.in", location: "Bengaluru", aliases: ["chanakya"]}
+    - {name: "Vidyashilp University", site: "https://vidyashilp.edu.in", location: "Bengaluru", aliases: ["vidyashilp"]}
+    - {name: "St Joseph's University", site: "https://www.sju.edu.in", location: "Bengaluru", aliases: ["joseph"]}
+    - {name: "Kristu Jayanti College", site: "https://www.kristujayanti.edu.in", location: "Bengaluru", aliases: ["kristu", "jayanti"]}
+    - {name: "Garden City University", site: "https://www.gardencity.university", location: "Bengaluru", aliases: ["garden"]}
+    - {name: "Scaler School of Technology", site: "https://www.scaler.com/school-of-technology/", location: "Bengaluru", aliases: ["scaler"]}
+    - {name: "IIM Bangalore", site: "https://www.iimb.ac.in", location: "Bengaluru", aliases: ["iim", "iimb"]}
+    - {name: "Manipal Academy of Higher Education", site: "https://manipal.edu", location: "Bengaluru / Manipal", aliases: ["manipal", "mahe"]}
+    # Dehradun
+    - {name: "UPES", site: "https://www.upes.ac.in", location: "Dehradun", aliases: ["upes", "petroleum"]}
+    - {name: "Graphic Era University", site: "https://geu.ac.in", location: "Dehradun", aliases: ["graphic"]}
+    - {name: "DIT University", site: "https://www.dituniversity.edu.in", location: "Dehradun", aliases: ["dit"]}
+    - {name: "Doon University", site: "https://doonuniversity.ac.in", location: "Dehradun", aliases: ["doon"]}
+    - {name: "Uttaranchal University", site: "https://uudoon.in", location: "Dehradun", aliases: ["uttaranchal"]}
+    - {name: "Dev Bhoomi Uttarakhand University", site: "https://www.dbuu.ac.in", location: "Dehradun", aliases: ["bhoomi"]}
+    - {name: "IMS Unison University", site: "https://www.imsuniversity.ac.in", location: "Dehradun", aliases: ["unison"]}
+    - {name: "Swami Rama Himalayan University", site: "https://www.srhu.edu.in", location: "Dehradun", aliases: ["himalayan"]}
+    # National private universities (often hire partnerships / corporate relations roles)
+    - {name: "Ashoka University", site: "https://www.ashoka.edu.in", location: "Sonipat", aliases: ["ashoka"]}
+    - {name: "Plaksha University", site: "https://plaksha.edu.in", location: "Mohali", aliases: ["plaksha"]}
+    - {name: "FLAME University", site: "https://www.flame.edu.in", location: "Pune", aliases: ["flame"]}
+    - {name: "Krea University", site: "https://krea.edu.in", location: "Sri City", aliases: ["krea"]}
+    - {name: "Masters' Union", site: "https://mastersunion.org", location: "Gurugram", aliases: ["masters"]}
+    - {name: "Shiv Nadar University", site: "https://snu.edu.in", location: "Delhi NCR", aliases: ["nadar"]}
+    - {name: "O.P. Jindal Global University", site: "https://jgu.edu.in", location: "Sonipat", aliases: ["jindal"]}
+    - {name: "BML Munjal University", site: "https://www.bmu.edu.in", location: "Gurugram", aliases: ["munjal"]}
+    - {name: "Mahindra University", site: "https://www.mahindrauniversity.edu.in", location: "Hyderabad", aliases: ["mahindra"]}
+    - {name: "Ahmedabad University", site: "https://ahduni.edu.in", location: "Ahmedabad", aliases: ["ahmedabad"]}
+    - {name: "Bennett University", site: "https://www.bennett.edu.in", location: "Greater Noida", aliases: ["bennett"]}
+    - {name: "Rishihood University", site: "https://rishihood.edu.in", location: "Sonipat", aliases: ["rishihood"]}
+    - {name: "Chitkara University", site: "https://www.chitkara.edu.in", location: "Punjab", aliases: ["chitkara"]}
+    - {name: "Amity University", site: "https://www.amity.edu", location: "Multiple", aliases: ["amity"]}
+    - {name: "Symbiosis International University", site: "https://www.siu.edu.in", location: "Pune", aliases: ["symbiosis"]}
+    - {name: "NMIMS", site: "https://www.nmims.edu", location: "Mumbai / Bengaluru", aliases: ["nmims", "narsee"]}
+    - {name: "Lovely Professional University", site: "https://www.lpu.in", location: "Punjab", aliases: ["lovely", "lpu"]}
+    - {name: "Sharda University", site: "https://www.sharda.ac.in", location: "Greater Noida", aliases: ["sharda"]}
+    - {name: "Newton School of Technology", site: "https://www.newtonschool.co", location: "Multiple", aliases: ["newton"]}
+    # Added 7 Dec: more Bengaluru / Dehradun and national institutions
+    - {name: "Mount Carmel College", site: "https://mccblr.edu.in", location: "Bengaluru", aliases: ["carmel"]}
+    - {name: "BMS College of Engineering", site: "https://bmsce.ac.in", location: "Bengaluru", aliases: ["bms", "bmsce"]}
+    - {name: "Ramaiah Institute of Technology", site: "https://msrit.edu", location: "Bengaluru", aliases: ["msrit"]}
+    - {name: "Nitte Meenakshi Institute of Technology", site: "https://nmit.ac.in", location: "Bengaluru", aliases: ["nitte", "nmit"]}
+    - {name: "IIIT Bangalore", site: "https://www.iiitb.ac.in", location: "Bengaluru", aliases: ["iiitb", "iiit"]}
+    - {name: "Indian Institute of Science", site: "https://iisc.ac.in", location: "Bengaluru", aliases: ["iisc"]}
+    - {name: "National Law School of India University", site: "https://www.nls.ac.in", location: "Bengaluru", aliases: ["nlsiu", "law school"]}
+    - {name: "Kalinga Institute of Industrial Technology", site: "https://kiit.ac.in", location: "Bhubaneswar", aliases: ["kiit"]}
+    - {name: "IIT Roorkee", site: "https://www.iitr.ac.in", location: "Roorkee", aliases: ["roorkee"]}
+    - {name: "Tula's Institute", site: "https://tulas.edu.in", location: "Dehradun", aliases: ["tula"]}
+    - {name: "Himgiri Zee University", site: "https://hzu.edu.in", location: "Dehradun", aliases: ["himgiri"]}
+    - {name: "Indian School of Business", site: "https://www.isb.edu", location: "Hyderabad / Mohali", aliases: ["isb"]}
+    - {name: "IIM Ahmedabad", site: "https://www.iima.ac.in", location: "Ahmedabad", aliases: ["iima"]}
+    - {name: "IIM Calcutta", site: "https://www.iimcal.ac.in", location: "Kolkata", aliases: ["iimc"]}
+    - {name: "IIM Lucknow", site: "https://www.iiml.ac.in", location: "Lucknow", aliases: ["iiml"]}
+    - {name: "IIM Indore", site: "https://www.iimidr.ac.in", location: "Indore", aliases: ["iimi"]}
+    - {name: "IIM Kozhikode", site: "https://www.iimk.ac.in", location: "Kozhikode", aliases: ["iimk"]}
+    - {name: "XLRI Jamshedpur", site: "https://www.xlri.ac.in", location: "Jamshedpur", aliases: ["xlri"]}
+    - {name: "BITS Pilani", site: "https://www.bits-pilani.ac.in", location: "Pilani / Goa / Hyderabad", aliases: ["bits"]}
+    - {name: "VIT University", site: "https://vit.ac.in", location: "Vellore", aliases: ["vit", "vellore"]}
+    - {name: "SRM Institute of Science and Technology", site: "https://www.srmist.edu.in", location: "Chennai", aliases: ["srm"]}
+    - {name: "Thapar Institute of Engineering and Technology", site: "https://www.thapar.edu", location: "Patiala", aliases: ["thapar"]}
+    - {name: "Woxsen University", site: "https://woxsen.edu.in", location: "Hyderabad", aliases: ["woxsen"]}
+    - {name: "Anant National University", site: "https://anu.edu.in", location: "Ahmedabad", aliases: ["anant"]}
+    - {name: "Vijaybhoomi University", site: "https://vijaybhoomi.edu.in", location: "Karjat", aliases: ["vijaybhoomi"]}
+    - {name: "ATLAS SkillTech University", site: "https://www.atlasuniversity.edu.in", location: "Mumbai", aliases: ["atlas"]}
+    - {name: "Sai University", site: "https://saiuniversity.edu.in", location: "Chennai", aliases: ["sai university"]}
+    - {name: "Kalvium", site: "https://kalvium.com", location: "Bengaluru", aliases: ["kalvium"]}
+    - {name: "upGrad", site: "https://www.upgrad.com", location: "Bengaluru / Mumbai", aliases: ["upgrad"]}
+    - {name: "Great Learning", site: "https://www.mygreatlearning.com", location: "Bengaluru / Gurugram", aliases: ["great learning"]}
+
+# Extra searches, each with its own dashboard tab. Nothing here is auto-applied.
+tracks:
+  wfh:                       # Work from home: your usual roles, remote only
+    enabled: true
+    keywords: ["University Partnerships", "Institutional Partnerships", "Partnerships Manager", "Program Manager",
+               "Strategic Partnerships", "Alliances Manager", "Operations Manager", "Program Head",
+               "Student Success Manager", "Chief of Staff"]
+    locations: ["Remote"]
+    linkedin_pages: 3
+  analyst:                   # Business / data analyst roles
+    enabled: true
+    keywords: ["Business Analyst", "Senior Business Analyst", "Data Analyst", "Senior Data Analyst",
+               "Business Intelligence Analyst", "Product Analyst", "Analytics Manager", "Lead Business Analyst"]
+    locations: ["Bengaluru", "Remote"]
+    experience_levels: [3, 4]
+    linkedin_pages: 3
+    title_must_include: ["analyst", "analytics", "business intelligence", "insights"]
+    blacklist_title: ["intern", "internship", "trainee", "fresher", "junior", "jr", "sales", "security", "cyber", "soc",
+                      "financial analyst", "credit", "equity research", "investment", "bpo", "telecaller",
+                      "qa", "test", "testing", "it support", "help desk", "service desk"]
+
+# LinkedIn hiring POSTS ("we're hiring ... send your CV to x@y.com"): emails written in the post go to the Mail tab.
+# Searches every search.keywords entry as: hiring "<keyword>", plus these extra searches.
+linkedin_posts:
+  enabled: true
+  date_posted: past-week     # past-24h | past-week | past-month
+  scrolls: 8                 # more scrolls = more posts per search
+  queries:
+    - 'hiring university partnerships send resume'
+    - 'hiring "corporate relations" university'
+    - 'hiring "placement" manager university email'
+    - 'hiring admissions outreach manager university'
+    - 'hiring "program manager" edtech email'
+    - 'hiring "partnerships" edtech Bangalore'
+    - 'hiring "partnerships" Dehradun'
+    - 'hiring "chief of staff" startup email'
+    - 'hiring "alliances manager" email'
+    - 'hiring "institutional partnerships"'
+    - 'hiring "student success" manager email'
+    - 'hiring "operations manager" university'
