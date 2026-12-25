@@ -46,6 +46,13 @@ WFH_QUERIES = ["hiring remote program manager India", "work from home operations
                "hiring remote chief of staff India", "work from home hiring edtech manager",
                "hiring senior program manager remote", "hiring partnerships lead work from home"]
 COMPANY_GAP_DAYS = 7
+# Searches that find posts with an email to apply to ("share your CV at ..."): most hiring posts give none.
+EMAIL_QUERIES = ["hiring program manager share your CV at", "hiring partnerships manager send resume to email",
+                 "hiring operations manager email your resume", "hiring senior manager partnerships drop your CV",
+                 "looking for program manager share resume gmail", "hiring head partnerships share CV email",
+                 "hiring customer success manager send CV", "hiring alliances manager share your resume",
+                 "hiring chief of staff send your resume", "hiring business development manager edtech share CV",
+                 "hiring corporate relations manager send resume", "hiring program lead interested candidates share CV"]
 
 QUERIES = ["hiring partnerships manager edtech Bangalore", "hiring program manager education Bangalore",
            "we are hiring partnerships manager India share your CV", "hiring operations manager Bangalore resume",
@@ -149,7 +156,7 @@ def pages(cfg):
     """The home feed, then the next few searches in turn, so each morning covers the whole list."""
     search = cfg.get("search") or {}
     # Plain words: exact phrases in quotes find almost nothing within one day.
-    qs = QUERIES + [f"hiring {k} India" for k in search.get("keywords") or []]
+    qs = EMAIL_QUERIES + QUERIES + [f"hiring {k} India" for k in search.get("keywords") or []]
     qs = list(dict.fromkeys(qs))
     at = int(get("posts_next_query", "0") or 0)
     yield "Home feed", "https://www.linkedin.com/feed/", 15
@@ -217,6 +224,37 @@ def collect(cfg):
         put("posts_note", "" if seen else "LinkedIn opened but no posts could be read. Its page layout may have changed.")
         put("posts_last_read", now())
         return new
+
+
+# ---------- job descriptions that print an email (Naukri, Indeed, Glassdoor, IIM Jobs, LinkedIn jobs) ----------
+PORTAL_MAIL = re.compile(r"@(naukri|indeed|glassdoor|linkedin|iimjobs|foundit|shine|monster)\.", re.I)
+
+
+def from_jds(days=14):
+    """Jobs from the portals whose description gives an address to apply to become leads, judged and written exactly
+    like LinkedIn posts. Only addresses printed in the job description; nothing guessed."""
+    since = (datetime.now() - timedelta(days=days)).isoformat()
+    rows = q("""SELECT j.portal, j.job_id, j.title, j.company, j.location, j.salary, j.experience, j.posted, j.url, d.text
+                FROM jobs j JOIN jds d ON d.portal=j.portal AND d.job_id=j.job_id
+                WHERE j.first_seen > ? AND d.text LIKE '%@%'""", (since,))
+    added = 0
+    for r in rows:
+        mails = sorted({a.lower().rstrip(".") for a in EMAIL.findall(r["text"] or "")
+                        if EMAIL.fullmatch(a.rstrip(".")) and not JUNK_EMAIL.search(a) and not PORTAL_MAIL.search(a)})
+        if not mails:
+            continue
+        head = [f"Job on {r['portal']}: {r['title']}", r["company"] or "", r["location"] or "",
+                f"Pay: {r['salary']}" if r["salary"] else "", f"Experience: {r['experience']}" if r["experience"] else ""]
+        text = (f"{r['company']} is hiring: {r['title']} ({r['location']}).\n" + (r["text"] or ""))[:6000]
+        key = "jd" + hashlib.sha1(f"{r['portal']}:{r['job_id']}".encode()).hexdigest()[:14]
+        with dbc.db() as con:
+            added += con.execute(
+                "INSERT OR IGNORE INTO post_jobs (key,found_at,source,posted,head,author_url,post_url,text,mails,state) "
+                "VALUES (?,?,?,?,?,?,?,?,?,'new')",
+                (key, now(), "Job description: " + r["portal"], r["posted"] or "", "\n".join(h for h in head if h),
+                 "", r["url"] or "", text, json.dumps(mails))).rowcount
+    log.info("job descriptions with an email: %d new leads from %d jobs", added, len(rows))
+    return added
 
 
 # ---------- judging ----------
@@ -678,6 +716,7 @@ def prep():
     except Exception as e:
         log.warning("could not refresh the list of people already emailed: %s", e)
     collect(cfg)
+    from_jds()                                       # jobs found today whose description gives an email
     judge(cfg)
     write_all(cfg)
     try:
@@ -702,6 +741,8 @@ def deep(rounds=3, gap_min=15):
         judge(cfg)
         if i < rounds - 1:
             time.sleep(gap_min * 60)
+    from_jds()
+    judge(cfg)
     write_all(cfg)
     try:
         to_drafts()
@@ -781,6 +822,8 @@ if __name__ == "__main__":
             locked(lambda: deep(*[int(x) for x in sys.argv[2:4]]))
         elif cmd == "send_drafts":                   # only on the user's instruction
             send_drafts()                            # no lock: it must not wait for the morning run
+        elif cmd == "jds":                           # leads from job descriptions that print an email
+            locked(lambda: (from_jds(), judge(mailer.load_cfg()), write_all(mailer.load_cfg())))
         elif cmd == "drafts":                        # every ready email -> Gmail Drafts (never sent from here)
             locked(lambda: (to_drafts(), save_drafts(mailer.load_cfg()), dbc.save_status()))
         elif cmd == "drafts_preview":
