@@ -137,4 +137,11 @@ if __name__ == "__main__":
         for r in data()["runs"]:
             print(r["run"], json.dumps(r["found"]))
     else:
+        import socket                                # one research run at a time (scheduled + manual)
+        guard = socket.socket()
+        try:
+            guard.bind(("127.0.0.1", 48765))
+        except OSError:
+            print("research is already running")
+            sys.exit(0)
         run(quick="--quick" in sys.argv)
