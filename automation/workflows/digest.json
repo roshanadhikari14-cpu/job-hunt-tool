@@ -1,0 +1,92 @@
+{
+ "id": "jobDigest000001",
+ "name": "Job tool - Daily digest (12:30 PM)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "c1",
+   "name": "Every day 12:30 PM",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 12 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "name": "Fresh replies and opens",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/refresh",
+    "options": {
+     "timeout": 900000
+    }
+   }
+  },
+  {
+   "id": "c3",
+   "name": "Build the day's digest",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/digest",
+    "options": {
+     "timeout": 300000
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Every day 12:30 PM": {
+   "main": [
+    [
+     {
+      "node": "Fresh replies and opens",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fresh replies and opens": {
+   "main": [
+    [
+     {
+      "node": "Build the day's digest",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

@@ -1255,6 +1255,13 @@
   .rp-msg { white-space: pre-wrap; font-size: 13px; line-height: 1.55; color: var(--text); background: var(--surface-2);
     border-radius: 8px; padding: 10px 12px; margin-top: 6px; max-height: 320px; overflow: auto; }
   .rr-list { display: grid; gap: 10px; }
+  .ac-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+  .ac-item.iv { border-color: #16a34a; box-shadow: 0 0 0 1px rgba(22,163,74,.25) inset; }
+  .ac-item h4 { margin: 0 0 4px; font-size: 15px; color: var(--text); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ac-item p { margin: 4px 0; font-size: 13.5px; color: var(--text); }
+  .ac-item ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+  .ac-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .dg { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
   .rr-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
   .rr-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
   .rr-head b { color: var(--text); }
@@ -1304,10 +1311,12 @@
     <button class="gtab" role="tab" data-group="outreach">Emails</button>
     <button class="gtab" role="tab" data-group="jobs">Jobs</button>
     <button class="gtab" role="tab" data-group="people">Contacts</button>
+    <button class="gtab" role="tab" data-group="auto">Automation</button>
   </nav>
   <div class="portal-tabs view-tabs" role="tablist" aria-label="View">
     <button class="ptab" role="tab" data-group="report" data-view="report" aria-selected="false" hidden>Report</button>
     <button class="ptab" role="tab" data-group="research" data-view="research" aria-selected="false" hidden>Research</button>
+    <button class="ptab" role="tab" data-group="auto" data-view="auto" aria-selected="false" hidden>Automation</button>
     <button class="ptab all on" role="tab" data-group="jobs" data-view="main" data-scope="all" aria-selected="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>All jobs</button>
     <button class="ptab sc-college" role="tab" data-group="jobs" data-view="main" data-scope="college" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Colleges <span class="ptab-n" id="sc-college-n"></span></button>
     <button class="ptab sc-wfh" role="tab" data-group="jobs" data-view="main" data-scope="wfh" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Work from home <span class="ptab-n" id="sc-wfh-n"></span></button>
@@ -1350,8 +1359,32 @@
       <div class="table-wrap"><table class="ctable" id="rs-table"></table></div>
     </div>
   </div><!-- /view-research -->
+  <div id="view-auto" class="view" hidden>
+    <div class="rp-plan" id="au-plan">n8n runs in the background and keeps the tool healthy: every 10 minutes it checks the tasks below, runs any that were missed while the PC slept, stops runs that got stuck and restarts this dashboard if it stopped. Every hour from 8 AM to 10 PM it checks Gmail for replies and opens, reads each new reply and puts a ready answer in your Gmail Drafts (see Action needed on the Mail report). At 12:30 PM it builds the day's digest. It never sends an email itself.</div>
+    <div class="contacts-bar" style="margin-bottom:12px">
+      <button class="btn" id="au-check">Check now</button>
+      <button class="btn" id="au-fix">Fix problems now</button>
+      <button class="btn" id="au-refresh">Check replies and opens now</button>
+      <a class="btn primary" href="http://localhost:5678" target="_blank" rel="noopener">Open n8n workflows</a>
+      <span class="muted" id="au-msg"></span>
+    </div>
+    <div class="rp-two">
+      <div class="card contacts-card"><h3>Health checks <span class="count-pill" id="au-ok"></span></h3><div class="table-wrap"><table class="ctable rp-days" id="au-checks"></table></div></div>
+      <div class="card contacts-card"><h3>n8n workflows</h3><div class="table-wrap"><table class="ctable rp-days" id="au-flows"></table></div>
+        <h3 style="margin-top:14px">What autopilot did</h3><div class="rp-msg" id="au-log" style="max-height:220px"></div></div>
+    </div>
+    <h2 class="section">Recent automation runs</h2>
+    <div class="card contacts-card"><div class="table-wrap"><table class="ctable" id="au-runs"></table></div></div>
+  </div><!-- /view-auto -->
   <div id="view-report" class="view" hidden>
     <div class="rp-plan" id="rp-plan"></div>
+    <div class="rp-two" style="margin-top:0;margin-bottom:14px">
+      <div class="card contacts-card"><h3>Action needed <span class="count-pill" id="ac-count"></span></h3>
+        <p class="muted" style="margin:0 0 10px;font-size:13px">Replies that need something from you, interviews first. New ones get a ready answer in your Gmail Drafts; nothing is sent until you send it.</p>
+        <div class="rr-list" id="ac-list"></div></div>
+      <div class="card contacts-card"><h3>Today <span class="muted" id="dg-at" style="font-size:12px;font-weight:400"></span></h3>
+        <div class="dg" id="dg-kpis"></div><div id="dg-more" style="margin-top:10px;font-size:13px"></div></div>
+    </div>
     <div class="rp-kpis" id="rp-kpis"></div>
     <div class="rp-two">
       <div class="card contacts-card">
@@ -2338,7 +2371,7 @@ document.addEventListener('click', e => {
                       : toast('Select the note and copy it.');
 });
 
-const VIEWS = ['report', 'research', 'main', 'followups', 'contacts', 'linkedin', 'mail', 'dbc', 'posts'];
+const VIEWS = ['auto', 'report', 'research', 'main', 'followups', 'contacts', 'linkedin', 'mail', 'dbc', 'posts'];
 let SCOPE = 'all';
 const isAnalyst = j => (j.tags || []).includes('analyst');
 const isRemote = j => /remote|work from home|\bwfh\b/i.test(j.location || '');
@@ -2386,6 +2419,7 @@ function showView(v, scope) {
   document.querySelectorAll('.view-tabs .ptab').forEach(b => { const show = b.dataset.group === g && b.dataset.view !== 'report'; b.hidden = !show; n += show; });
   document.querySelector('.view-tabs').classList.toggle('solo', n < 2);
   if (v === 'report') loadReport();
+  if (v === 'auto') loadAuto();
   if (v === 'research') loadResearch();
   if (v === 'main') applyScope();
   if (v === 'mail') loadMail();
@@ -2679,6 +2713,28 @@ $('rs-csv').addEventListener('click', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
   a.download = 'recruiter-emails.csv'; a.click();
 });
+async function loadAuto(fresh) {
+  if (!DATA.server) { $('au-plan').textContent = NEEDS_SERVER; return; }
+  $('au-checks').innerHTML = '<tbody><tr><td class="muted">Checking…</td></tr></tbody>';
+  try {
+    const [h, r] = await Promise.all([api('GET', '/api/auto/health'), api('GET', '/api/auto/runs')]);
+    const bad = h.checks.filter(c => !c.ok).length;
+    $('au-ok').textContent = bad ? bad + ' need attention' : 'all fine';
+    $('au-checks').innerHTML = '<tbody>' + h.checks.map(c => `<tr><td><span class="rp-st ${c.ok ? 'replied' : 'bounced'}">${c.ok ? 'OK' : 'Check'}</span></td><td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.detail)}</span></td></tr>`).join('') + '</tbody>';
+    $('au-flows').innerHTML = r.workflows.length ? '<tbody>' + r.workflows.map(w => `<tr><td>${esc(w.name)}</td><td><span class="rp-st ${w.active ? 'replied' : ''}">${w.active ? 'on' : 'off'}</span></td></tr>`).join('') + '</tbody>'
+      : '<tbody><tr><td class="muted">n8n has not started yet. It starts by itself when you sign in to Windows.</td></tr></tbody>';
+    $('au-runs').innerHTML = '<thead><tr><th>Started</th><th>Workflow</th><th>Result</th><th>Took</th></tr></thead><tbody>' +
+      r.runs.map(x => { const t = x.startedAt ? new Date(x.startedAt.replace(' ', 'T') + (/[zZ+]/.test(x.startedAt) ? '' : 'Z')) : null;
+        const took = x.stoppedAt && t ? Math.round((new Date(x.stoppedAt.replace(' ', 'T') + (/[zZ+]/.test(x.stoppedAt) ? '' : 'Z')) - t) / 1000) + ' s' : '';
+        return `<tr><td>${t ? t.toLocaleString('en-IN') : ''}</td><td>${esc(x.name || '')}</td><td><span class="rp-st ${x.status === 'success' ? 'replied' : x.status === 'error' ? 'bounced' : ''}">${esc(x.status)}</span></td><td>${took}</td></tr>`; }).join('') + '</tbody>';
+    $('au-log').textContent = r.log.join('\n') || 'Nothing needed fixing yet.';
+  } catch (e) { $('au-checks').innerHTML = `<tbody><tr><td>${esc(e.message)}</td></tr></tbody>`; }
+}
+[['au-check', null], ['au-fix', '/api/auto/fix'], ['au-refresh', '/api/auto/refresh']].forEach(([id, path]) => $(id).addEventListener('click', async () => {
+  $('au-msg').textContent = path ? 'Working… (replies can take a few minutes)' : '';
+  try { if (path) { const r = await api('POST', path); $('au-msg').textContent = JSON.stringify(r.done || r).slice(0, 200); } await loadAuto(); }
+  catch (e) { $('au-msg').textContent = e.message; }
+}));
 let RP = null, rpLimit = 100;
 async function loadReport() {
   try { RP = await (await fetch('/api/report')).json(); } catch (e) { $('rp-plan').textContent = 'Open the dashboard through the server (start_dashboard) to see the report.'; return; }
@@ -2692,6 +2748,7 @@ async function loadReport() {
     RP.days.slice(0, 14).map(d => `<tr><td>${d.day}</td><td class="rp-num">${d.sent}</td><td class="rp-num">${d.fu || 0}</td><td class="rp-num">${d.replied}</td><td class="rp-num">${d.bounced}</td></tr>`).join('') + '</tbody>';
   renderReport();
   renderReplies();
+  loadActions();
 }
 const KIND_ORDER = { 'Interested': 0, 'Other reply': 1, 'Not a fit': 2, 'Auto-reply': 3 };
 function renderReplies() {
@@ -2706,6 +2763,27 @@ function renderReplies() {
       <div class="rp-msg">${esc(r.reply_text || '(no text)')}</div></div>`).join('') || '<p class="muted">No replies match.</p>';
 }
 ['rr-q', 'rr-kind'].forEach(id => $(id).addEventListener('input', renderReplies));
+async function loadActions() {
+  if (!DATA.server) return;
+  try {
+    const { actions, digest: g } = await api('GET', '/api/auto/actions');
+    $('ac-count').textContent = actions.length;
+    $('ac-list').innerHTML = actions.slice(0, 12).map(a => `<div class="ac-item ${a.interview ? 'iv' : ''}">
+      <h4>${a.interview ? '<span class="rp-st k-Interested">Interview</span>' : ''}${esc(a.name || a.email)}${a.company ? ' · ' + esc(a.company) : ''} <span class="muted" style="font-weight:400;font-size:12px">replied ${esc(a.reply_at)}</span></h4>
+      <p>${esc(a.summary || '')}</p><p><b>Next:</b> ${esc(a.next_step || '')}</p>
+      ${a.asked.length ? `<p class="muted"><b>They asked for:</b> ${a.asked.map(esc).join(', ')}</p>` : ''}
+      ${a.prep.length ? `<ul>${a.prep.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${a.draft ? `<details><summary>${a.drafted_at ? 'Answer saved in your Gmail Drafts' : 'Suggested answer (copy it into the thread)'}</summary><div class="rp-msg">${esc(a.draft)}</div></details>` : ''}
+      <div class="ac-row">${a.draft ? `<button class="btn" data-copy="${esc(a.email)}">Copy answer</button>` : ''}<button class="btn" data-done="${esc(a.email)}">Done</button></div></div>`).join('') || '<p class="muted">Nothing waiting. New replies are read every hour.</p>';
+    const D = {}; actions.forEach(a => D[a.email] = a.draft);
+    $('ac-list').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(D[b.dataset.copy] || ''); toast('Answer copied'); });
+    $('ac-list').querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { await api('POST', '/api/auto/done', { email: b.dataset.done }); loadActions(); });
+    $('dg-at').textContent = g.at ? 'as of ' + g.at.slice(0, 16).replace('T', ' ') : '';
+    $('dg-kpis').innerHTML = [[g.sent_today, 'Sent'], [g.opened_today, 'Opened'], [(g.replies_24h || []).length, 'Replies (24 h)'], [g.bounced_today, 'Bounced'], [(g.hot_leads || []).length, 'Hot leads'], [g.new_wfh_jobs, 'New WFH jobs']]
+      .map(([n, l]) => `<div class="rp-kpi"><b>${(n || 0).toLocaleString('en-IN')}</b><span>${l}</span></div>`).join('');
+    $('dg-more').innerHTML = (g.hot_leads || []).length ? '<b>Hot leads</b> (opened 2+ times, no reply; their follow-up goes first): ' + g.hot_leads.map(h => esc(h.name || '') + (h.company ? ' (' + esc(h.company) + ')' : '')).join(', ') : '<span class="muted">Hot leads appear once tracked emails are opened (sending starts 2 Jan).</span>';
+  } catch (e) { $('ac-list').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
 function reportRows() {
   if (!RP) return [];
   const q = $('rp-q').value.trim().toLowerCase(), src = $('rp-src').value, st = $('rp-st').value, w = $('rp-when').value,
@@ -2752,7 +2830,7 @@ function saveState() {
 }
 function autoRefresh() {
   // Don't reload while you're typing or while the resume window is open.
-  if (document.activeElement === $('q') || !$('resume-modal').hidden || !$('view-dbc').hidden || !$('view-posts').hidden) { setTimeout(autoRefresh, 5000); return; }
+  if (document.activeElement === $('q') || !$('resume-modal').hidden || !$('view-dbc').hidden || !$('view-posts').hidden || !$('view-auto').hidden) { setTimeout(autoRefresh, 5000); return; }
   saveState();
   location.reload();
 }

@@ -944,6 +944,11 @@ def fu_due():
             continue
         seen.add(e)
         out.append(r)
+    try:                                   # people who opened the email twice or more get their follow-up first
+        opened = mailtrack.by_email()
+        out.sort(key=lambda r: -int((opened.get(r["email"].lower()) or {}).get("opens", 0) >= 2))
+    except Exception:
+        pass
     return out
 
 

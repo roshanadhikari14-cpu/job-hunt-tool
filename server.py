@@ -19,6 +19,8 @@ from urllib.parse import parse_qs, urlparse
 
 import yaml
 
+import autopilot
+import portal_auto
 import dashboard
 import dbcontacts
 import mailer
@@ -30,6 +32,29 @@ from tracker import Tracker
 
 ROOT = Path(__file__).resolve().parent
 HOST, PORT = "127.0.0.1", 8765
+N8N_DB = Path.home() / ".n8n" / "database.sqlite"
+_auto_lock = threading.Lock()
+
+
+def automation_runs():
+    """The n8n workflows and their last runs (read straight from n8n's own database), plus the autopilot log."""
+    out = {"n8n": "http://localhost:5678", "workflows": [], "runs": [], "log": []}
+    if N8N_DB.exists():
+        import sqlite3
+        con = sqlite3.connect(f"file:{N8N_DB}?mode=ro", uri=True, timeout=5)
+        con.row_factory = sqlite3.Row
+        try:
+            out["workflows"] = [dict(r) for r in con.execute("SELECT id, name, active, updatedAt FROM workflow_entity ORDER BY name")]
+            out["runs"] = [dict(r) for r in con.execute(
+                "SELECT e.id, w.name, e.status, e.mode, e.startedAt, e.stoppedAt FROM execution_entity e "
+                "LEFT JOIN workflow_entity w ON w.id = e.workflowId ORDER BY e.id DESC LIMIT 60")]
+        except sqlite3.Error as e:
+            out["error"] = str(e)
+        con.close()
+    lg = ROOT / "logs" / "autopilot.log"
+    if lg.exists():
+        out["log"] = lg.read_text(encoding="utf-8").splitlines()[-40:][::-1]
+    return out
 URL = f"http://{HOST}:{PORT}/"
 DB = ROOT / "applications.db"
 browser_lock = threading.Lock()
@@ -232,6 +257,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, research.data())
             if u.path == "/api/report":
                 return self.send(200, report.data())
+            if u.path == "/api/auto/health":
+                return self.send(200, autopilot.health())
+            if u.path == "/api/auto/actions":
+                return self.send(200, {"actions": portal_auto.actions(), "digest": portal_auto.last_digest()})
+            if u.path == "/api/auto/runs":
+                return self.send(200, automation_runs())
             if u.path == "/api/dbc":
                 return self.send(200, dbcontacts.summary())
             if u.path == "/api/posts":
@@ -258,6 +289,22 @@ class Handler(BaseHTTPRequestHandler):
         try:
             b = self.body()
             t = Tracker(DB)
+            if u.path == "/api/auto/act":
+                return self.send(200, portal_auto.act())
+            if u.path == "/api/auto/digest":
+                return self.send(200, portal_auto.digest())
+            if u.path == "/api/auto/done":
+                portal_auto.mark_done(b.get("email", ""))
+                return self.send(200, {"ok": True})
+            if u.path == "/api/auto/fix":
+                return self.send(200, autopilot.fix())
+            if u.path == "/api/auto/refresh":
+                if not _auto_lock.acquire(blocking=False):
+                    return self.send(200, {"busy": "a refresh is already running"})
+                try:
+                    return self.send(200, autopilot.refresh())
+                finally:
+                    _auto_lock.release()
             if u.path == "/api/run":
                 try:
                     return self.send(200, start_run())
