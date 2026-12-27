@@ -1,0 +1,66 @@
+{
+ "id": "jobAlerts000001",
+ "name": "Job tool - Job-alert emails (7:30 AM, 3:30 PM)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "jobAlerts000001t",
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 7,15 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "a1",
+   "name": "Read job-alert emails and score jobs",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    260,
+    0
+   ],
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 30000,
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/alerts",
+    "options": {
+     "timeout": 900000
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Read job-alert emails and score jobs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

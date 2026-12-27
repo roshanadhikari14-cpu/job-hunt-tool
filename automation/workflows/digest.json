@@ -1,6 +1,6 @@
 {
  "id": "jobDigest000001",
- "name": "Job tool - Daily digest (12:30 PM)",
+ "name": "Job tool - Daily digest + report email (12:30 PM)",
  "active": true,
  "settings": {
   "executionOrder": "v1",
@@ -63,6 +63,29 @@
      "timeout": 300000
     }
    }
+  },
+  {
+   "id": "c4",
+   "name": "Email the daily report (PDF)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    720,
+    0
+   ],
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 30000,
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/report",
+    "options": {
+     "timeout": 900000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"kind\": \"daily\"}"
+   }
   }
  ],
  "connections": {
@@ -82,6 +105,17 @@
     [
      {
       "node": "Build the day's digest",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build the day's digest": {
+   "main": [
+    [
+     {
+      "node": "Email the daily report (PDF)",
       "type": "main",
       "index": 0
      }

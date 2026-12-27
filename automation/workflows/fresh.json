@@ -1,0 +1,66 @@
+{
+ "id": "jobFresh0000001",
+ "name": "Job tool - Fresh LinkedIn posts (9, 11 AM, 6, 8 PM)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "jobFresh0000001t",
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9,11,18,20 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "f1",
+   "name": "Short LinkedIn search for new hiring posts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    260,
+    0
+   ],
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 30000,
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/fresh",
+    "options": {
+     "timeout": 900000
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Short LinkedIn search for new hiring posts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

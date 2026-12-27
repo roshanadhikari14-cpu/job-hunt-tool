@@ -21,6 +21,9 @@ import yaml
 
 import autopilot
 import portal_auto
+import jobalerts
+import reports
+import watchlist
 import dashboard
 import dbcontacts
 import mailer
@@ -34,6 +37,26 @@ ROOT = Path(__file__).resolve().parent
 HOST, PORT = "127.0.0.1", 8765
 N8N_DB = Path.home() / ".n8n" / "database.sqlite"
 _auto_lock = threading.Lock()
+
+
+def start_fresh():
+    """The short LinkedIn search runs in its own hidden process (it uses the browser and takes a few minutes)."""
+    import subprocess
+    subprocess.Popen([str(ROOT / ".venv" / "Scripts" / "pythonw.exe"), "postjobs.py", "fresh"], cwd=str(ROOT),
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return {"started": True}
+
+
+def fresh_status():
+    import re as _re
+    lg = ROOT / "logs" / "linkedin_posts.log"
+    runs = []
+    if lg.exists():
+        for line in lg.read_text(encoding="utf-8", errors="replace").splitlines()[-4000:]:
+            m = _re.match(r"(\S+ \S+?),\d+ .*fresh search: (\d+) new posts", line)
+            if m:
+                runs.append({"at": m.group(1)[:16], "new": int(m.group(2))})
+    return runs[-12:][::-1]
 
 
 def automation_runs():
@@ -261,6 +284,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, autopilot.health())
             if u.path == "/api/auto/actions":
                 return self.send(200, {"actions": portal_auto.actions(), "digest": portal_auto.last_digest()})
+            if u.path == "/api/auto/extra":
+                return self.send(200, {"alerts": jobalerts.listing(), "watch": watchlist.listing(), "reports": reports.listing(),
+                                       "fresh": fresh_status()})
+            if u.path.startswith("/reports/"):
+                f = reports.OUT / Path(u.path).name
+                if f.suffix == ".pdf" and f.is_file():
+                    return self.send(200, f.read_bytes(), "application/pdf")
             if u.path == "/api/auto/runs":
                 return self.send(200, automation_runs())
             if u.path == "/api/dbc":
@@ -289,6 +319,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             b = self.body()
             t = Tracker(DB)
+            if u.path == "/api/auto/fresh":
+                return self.send(200, start_fresh())
+            if u.path == "/api/auto/alerts":
+                return self.send(200, jobalerts.run())
+            if u.path == "/api/auto/watchlist":
+                return self.send(200, watchlist.run())
+            if u.path == "/api/auto/watchlist/save":
+                return self.send(200, {"companies": watchlist.save_list(b.get("text", ""))})
+            if u.path == "/api/auto/report":
+                fn = reports.weekly if b.get("kind") == "weekly" else reports.daily
+                return self.send(200, fn())
             if u.path == "/api/auto/act":
                 return self.send(200, portal_auto.act())
             if u.path == "/api/auto/digest":

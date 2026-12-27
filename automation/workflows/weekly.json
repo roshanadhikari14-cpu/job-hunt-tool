@@ -1,0 +1,100 @@
+{
+ "id": "jobWeekly000001",
+ "name": "Job tool - Weekly review email (Sunday 7 PM)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "jobWeekly000001t",
+   "name": "Schedule",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 19 * * 0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "v1",
+   "name": "Fresh replies and opens",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 30000,
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/refresh",
+    "options": {
+     "timeout": 900000
+    }
+   }
+  },
+  {
+   "id": "v2",
+   "name": "Build and email the weekly review",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 30000,
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/report",
+    "options": {
+     "timeout": 900000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"kind\": \"weekly\"}"
+   }
+  }
+ ],
+ "connections": {
+  "Schedule": {
+   "main": [
+    [
+     {
+      "node": "Fresh replies and opens",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fresh replies and opens": {
+   "main": [
+    [
+     {
+      "node": "Build and email the weekly review",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

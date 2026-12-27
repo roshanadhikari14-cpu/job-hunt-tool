@@ -739,6 +739,22 @@ def prep():
     dbc.save_status()
 
 
+def fresh(n=5):
+    """Short search a few times a day (n8n): the home feed and the next n searches in turn, last 24 hours only, so
+    new hiring posts are emailed while they are fresh. Writes emails and resumes for the next 8 AM-12 noon window;
+    sends nothing."""
+    global SEARCHES_PER_ROUND
+    if not enabled():
+        return
+    SEARCHES_PER_ROUND = n
+    cfg = mailer.load_cfg()
+    new = collect(cfg)
+    judge(cfg)
+    write_all(cfg)
+    dbc.save_status()
+    log.info("fresh search: %s new posts", new)
+
+
 def deep(rounds=3, gap_min=15):
     """A longer search for the user's backup database: last week's posts, the whole query list plus work-from-home
     searches, in a few rounds with long pauses (LinkedIn restricts accounts that search too fast). Writes emails and
@@ -830,6 +846,8 @@ if __name__ == "__main__":
             locked(daily)
         elif cmd == "prep":
             locked(prep)
+        elif cmd == "fresh":
+            locked(fresh)
         elif cmd == "deep":                          # optional: rounds, minutes between rounds
             locked(lambda: deep(*[int(x) for x in sys.argv[2:4]]))
         elif cmd == "send_drafts":                   # only on the user's instruction

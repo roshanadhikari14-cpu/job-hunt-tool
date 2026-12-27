@@ -1360,7 +1360,7 @@
     </div>
   </div><!-- /view-research -->
   <div id="view-auto" class="view" hidden>
-    <div class="rp-plan" id="au-plan">n8n runs in the background and keeps the tool healthy: every 10 minutes it checks the tasks below, runs any that were missed while the PC slept, stops runs that got stuck and restarts this dashboard if it stopped. Every hour from 8 AM to 10 PM it checks Gmail for replies and opens, reads each new reply and puts a ready answer in your Gmail Drafts (see Action needed on the Mail report). At 12:30 PM it builds the day's digest. It never sends an email itself.</div>
+    <div class="rp-plan" id="au-plan">n8n runs in the background and keeps the tool healthy: every 10 minutes it checks the tasks below, runs any that were missed while the PC slept, stops runs that got stuck and restarts this dashboard if it stopped. Every hour from 8 AM to 10 PM it checks Gmail for replies and opens, reads each new reply and puts a ready answer in your Gmail Drafts (see Action needed on the Mail report). At 12:30 PM it builds the day's digest and emails you the daily report (PDF); on Sundays at 7 PM the weekly review. It also searches fresh LinkedIn posts 4 times a day, reads job-alert emails twice a day and checks your dream companies every morning. It never emails recruiters itself; that stays with the 8 AM-12 noon sender and its rules.</div>
     <div class="contacts-bar" style="margin-bottom:12px">
       <button class="btn" id="au-check">Check now</button>
       <button class="btn" id="au-fix">Fix problems now</button>
@@ -1372,6 +1372,27 @@
       <div class="card contacts-card"><h3>Health checks <span class="count-pill" id="au-ok"></span></h3><div class="table-wrap"><table class="ctable rp-days" id="au-checks"></table></div></div>
       <div class="card contacts-card"><h3>n8n workflows</h3><div class="table-wrap"><table class="ctable rp-days" id="au-flows"></table></div>
         <h3 style="margin-top:14px">What autopilot did</h3><div class="rp-msg" id="au-log" style="max-height:220px"></div></div>
+    </div>
+    <div class="rp-two">
+      <div class="card contacts-card"><h3>Reports emailed to you</h3>
+        <div class="contacts-bar" style="margin-bottom:8px"><button class="btn" id="au-daily">Email today's report now</button><button class="btn" id="au-weekly">Email weekly review now</button></div>
+        <div class="table-wrap"><table class="ctable rp-days" id="au-reports"></table></div></div>
+      <div class="card contacts-card"><h3>Fresh LinkedIn posts <span class="muted" style="font-size:12px;font-weight:400">9 AM, 11 AM, 6 PM, 8 PM</span></h3>
+        <div class="contacts-bar" style="margin-bottom:8px"><button class="btn" id="au-fresh">Search now</button></div>
+        <div class="table-wrap"><table class="ctable rp-days" id="au-freshruns"></table></div></div>
+    </div>
+    <h2 class="section">Job alerts <span class="count-pill" id="au-alerts-n"></span></h2>
+    <div class="card contacts-card">
+      <p class="muted" style="margin:0 0 8px;font-size:13px">Jobs pulled from job-alert emails (LinkedIn, Naukri, Indeed, iimjobs, Instahyre, foundit, Hirist, Cutshort, Wellfound, Glassdoor) at 7:30 AM and 3:30 PM, scored for you. Turn on job alerts on those sites to your Gmail to fill this list.</p>
+      <div class="contacts-bar" style="margin-bottom:8px"><select id="au-alerts-fit"><option value="6">Fit 6+</option><option value="8">Fit 8+</option><option value="0">All</option></select><button class="btn" id="au-alerts-run">Read alerts now</button></div>
+      <div class="table-wrap"><table class="ctable" id="au-alerts"></table></div>
+    </div>
+    <h2 class="section">Dream-company watchlist <span class="count-pill" id="au-watch-n"></span></h2>
+    <div class="rp-two">
+      <div class="card contacts-card"><h3>New openings and hiring news</h3><div class="table-wrap"><table class="ctable" id="au-watch"></table></div></div>
+      <div class="card contacts-card"><h3>Your companies</h3><p class="muted" style="margin:0 0 6px;font-size:13px">One per line. Checked every morning at 7 AM.</p>
+        <textarea id="au-watch-list" rows="16" style="width:100%;font:13px/1.5 inherit;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface);color:var(--text)"></textarea>
+        <div class="contacts-bar" style="margin-top:8px"><button class="btn primary" id="au-watch-save">Save list</button><button class="btn" id="au-watch-run">Check now</button></div></div>
     </div>
     <h2 class="section">Recent automation runs</h2>
     <div class="card contacts-card"><div class="table-wrap"><table class="ctable" id="au-runs"></table></div></div>
@@ -2728,8 +2749,36 @@ async function loadAuto(fresh) {
         const took = x.stoppedAt && t ? Math.round((new Date(x.stoppedAt.replace(' ', 'T') + (/[zZ+]/.test(x.stoppedAt) ? '' : 'Z')) - t) / 1000) + ' s' : '';
         return `<tr><td>${t ? t.toLocaleString('en-IN') : ''}</td><td>${esc(x.name || '')}</td><td><span class="rp-st ${x.status === 'success' ? 'replied' : x.status === 'error' ? 'bounced' : ''}">${esc(x.status)}</span></td><td>${took}</td></tr>`; }).join('') + '</tbody>';
     $('au-log').textContent = r.log.join('\n') || 'Nothing needed fixing yet.';
+    loadExtra();
   } catch (e) { $('au-checks').innerHTML = `<tbody><tr><td>${esc(e.message)}</td></tr></tbody>`; }
 }
+let AX = null;
+async function loadExtra() {
+  try { AX = await api('GET', '/api/auto/extra'); } catch (e) { return; }
+  $('au-reports').innerHTML = AX.reports.length ? '<tbody>' + AX.reports.map(r => `<tr><td>${esc(r.at.slice(0, 16).replace('T', ' '))}</td><td>${r.kind === 'weekly' ? 'Weekly review' : 'Daily report'}</td><td><a href="/reports/${encodeURIComponent(r.file)}" target="_blank" rel="noopener">open PDF</a></td><td><span class="rp-st ${r.status === 'emailed' ? 'replied' : r.status.startsWith('mail failed') ? 'bounced' : ''}">${esc(r.status)}</span></td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="muted">The first daily report goes out at 12:45 PM.</td></tr></tbody>';
+  $('au-freshruns').innerHTML = AX.fresh.length ? '<tbody>' + AX.fresh.map(f => `<tr><td>${esc(f.at)}</td><td class="rp-num">${f.new} new posts</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="muted">No short searches yet. The next one runs at the next scheduled time.</td></tr></tbody>';
+  renderAlerts();
+  const W = AX.watch;
+  $('au-watch-n').textContent = W.leads.length;
+  if (document.activeElement !== $('au-watch-list')) $('au-watch-list').value = W.list_text;
+  $('au-watch').innerHTML = W.leads.length ? '<thead><tr><th>Found</th><th>Company</th><th>What</th><th class="rp-num">Your contacts</th></tr></thead><tbody>' + W.leads.map(l => `<tr><td>${esc(l.found_at.slice(0, 10))}</td><td><b>${esc(l.company)}</b><br><span class="rp-st ${l.kind === 'opening' ? 'opened' : 'replied'}">${l.kind === 'opening' ? 'opening' : 'hiring news'}</span></td>
+    <td><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>${l.why ? `<br><span class="muted">${esc(l.why)}</span>` : ''}</td><td class="rp-num">${l.contacts || '<span class="muted">0</span>'}</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="muted">Nothing yet. Checked every morning.</td></tr></tbody>';
+}
+function renderAlerts() {
+  if (!AX) return;
+  const min = +$('au-alerts-fit').value, L = AX.alerts.filter(a => a.fit >= min);
+  $('au-alerts-n').textContent = L.length;
+  $('au-alerts').innerHTML = L.length ? '<thead><tr><th>Found</th><th>Fit</th><th>Role</th><th>Company</th><th>Source</th></tr></thead><tbody>' + L.map(a => `<tr><td>${esc(a.found_at.slice(0, 10))}</td><td><b>${a.fit}</b></td><td><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a><br><span class="muted">${esc(a.why)}</span></td><td>${esc(a.company)}<br><span class="muted">${esc(a.location)}</span></td><td>${esc(a.source)}</td></tr>`).join('') + '</tbody>' : '<tbody><tr><td class="muted">No alert jobs yet.</td></tr></tbody>';
+}
+$('au-alerts-fit').addEventListener('input', renderAlerts);
+[['au-daily', '/api/auto/report', { kind: 'daily' }], ['au-weekly', '/api/auto/report', { kind: 'weekly' }], ['au-fresh', '/api/auto/fresh'],
+ ['au-alerts-run', '/api/auto/alerts'], ['au-watch-run', '/api/auto/watchlist']].forEach(([id, path, body]) => $(id).addEventListener('click', async () => {
+  $('au-msg').textContent = 'Working… this can take a few minutes'; toast('Started');
+  try { const r = await api('POST', path, body); $('au-msg').textContent = JSON.stringify(r).slice(0, 200); loadExtra(); } catch (e) { $('au-msg').textContent = e.message; }
+}));
+$('au-watch-save').addEventListener('click', async () => {
+  try { const r = await api('POST', '/api/auto/watchlist/save', { text: $('au-watch-list').value }); toast(r.companies.length + ' companies saved'); } catch (e) { toast(e.message); }
+});
 [['au-check', null], ['au-fix', '/api/auto/fix'], ['au-refresh', '/api/auto/refresh']].forEach(([id, path]) => $(id).addEventListener('click', async () => {
   $('au-msg').textContent = path ? 'Working… (replies can take a few minutes)' : '';
   try { if (path) { const r = await api('POST', path); $('au-msg').textContent = JSON.stringify(r.done || r).slice(0, 200); } await loadAuto(); }
