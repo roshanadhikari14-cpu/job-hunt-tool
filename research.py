@@ -31,6 +31,7 @@ STEPS = [
     ("LinkedIn hiring posts", ["postjobs.py", "deep", "4", "20"]),
     ("Job portals", ["main.py", "--scan", "--headless"]),
     ("Company careers pages", ["careers.py"]),
+    ("Work-from-home jobs (analytics + ops)", ["remote_jobs.py"]),
     ("Leads from job descriptions", ["postjobs.py", "jds"]),
     ("Website emails", ["site_emails.py"]),
     ("Status report", ["status.py"]),
