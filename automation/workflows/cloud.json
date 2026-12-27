@@ -1,0 +1,119 @@
+{
+ "id": "jobCloud000001",
+ "name": "Job tool - Live website sync (Oracle)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "none",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "c1",
+   "name": "Every 10 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "name": "Sync data to Oracle",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/cloud",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"mode\": \"full\"}",
+    "options": {
+     "timeout": 30000
+    }
+   }
+  },
+  {
+   "id": "c3",
+   "name": "Every 2 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    200
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c4",
+   "name": "Run website button clicks",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    200
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/cloud",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"mode\": \"actions\"}",
+    "options": {
+     "timeout": 30000
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Every 10 minutes": {
+   "main": [
+    [
+     {
+      "node": "Sync data to Oracle",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every 2 minutes": {
+   "main": [
+    [
+     {
+      "node": "Run website button clicks",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

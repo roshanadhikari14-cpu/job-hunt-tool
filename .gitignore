@@ -22,3 +22,6 @@ __pycache__/
 *.pyc
 projects.md
 watchlist.txt
+portal_login.txt
+web/.vercel
+web/.env.local

@@ -242,6 +242,23 @@ def fetch_jd(url, portal):
         browser_lock.release()
 
 
+
+_cloud_procs = {}
+
+
+def cloud_start(mode):
+    """Run cloud_sync.py hidden in the background; one run per mode at a time."""
+    import subprocess
+    mode = "actions" if mode == "actions" else "full"
+    p = _cloud_procs.get(mode)
+    if p and p.poll() is None:
+        return {"busy": f"cloud {mode} already running"}
+    exe = Path(sys.executable).with_name("pythonw.exe")
+    args = [str(exe if exe.exists() else sys.executable), str(ROOT / "cloud_sync.py")] + (["actions"] if mode == "actions" else [])
+    _cloud_procs[mode] = subprocess.Popen(args, cwd=str(ROOT), creationflags=0x08000000)
+    return {"started": mode}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         log.debug(fmt, *args)
@@ -337,6 +354,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/auto/done":
                 portal_auto.mark_done(b.get("email", ""))
                 return self.send(200, {"ok": True})
+            if u.path == "/api/auto/cloud":
+                return self.send(200, cloud_start(b.get("mode", "full")))
             if u.path == "/api/auto/fix":
                 return self.send(200, autopilot.fix())
             if u.path == "/api/auto/refresh":
