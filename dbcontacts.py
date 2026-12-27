@@ -31,6 +31,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 import mailer
+import mailtrack
 import resume_tailor
 from tracker import company_key
 
@@ -901,7 +902,7 @@ def pause(why):
     log.warning("PAUSED: %s", why)
 
 
-def build_message(r, cfg, sender, pdf, ps=True):
+def build_message(r, cfg, sender, pdf, ps=True, track=True):
     name = (cfg.get("profile") or {}).get("full_name", "")
     msg = EmailMessage()
     msg["From"] = email.utils.formataddr((name, sender))
@@ -909,6 +910,8 @@ def build_message(r, cfg, sender, pdf, ps=True):
     msg["Subject"] = r["subject"]
     msg["Message-ID"] = email.utils.make_msgid(domain=sender.split("@")[1])
     msg.set_content(full_body(r, cfg) if ps else mailer.full_body(r, cfg))
+    if track:
+        mailtrack.tag(msg, r["email"])
     msg.add_attachment(pdf.read_bytes(), maintype="application", subtype="pdf",
                        filename=name.replace(" ", "_") + "_Resume.pdf")
     return msg
@@ -971,6 +974,7 @@ def build_follow_up(r, cfg, sender):
     when = (r["sent_at"] or "")[:10]
     quoted = "\n".join("> " + line for line in (r["body"] or "").splitlines())
     msg.set_content(full_body({**r, "body": body}, cfg) + f"\n\nOn {when}, I wrote:\n{quoted}")
+    mailtrack.tag(msg, r["email"], "followup")
     return msg
 
 

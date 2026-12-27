@@ -10,6 +10,7 @@ Sending happens only from the dashboard's Mail tab (Send button), through Gmail 
 that you put in config.yaml under mail → app_password. Nothing is ever sent automatically.
 """
 import csv
+import mailtrack
 import email
 import email.utils
 import imaplib
@@ -417,6 +418,7 @@ def send(addresses):
                 msg["Subject"] = r["subject"]
                 msg["Message-ID"] = email.utils.make_msgid(domain=sender.split("@")[1])
                 msg.set_content(full_body(r, cfg))
+                mailtrack.tag(msg, r["email"])
                 own = tailored_resume(r)
                 if m.get("attach_resume", True) and (own or resume).exists():
                     msg.add_attachment((own or resume).read_bytes(), maintype="application", subtype="pdf",
@@ -597,6 +599,7 @@ def send_followups(addresses):
                 when = datetime.fromisoformat(r["sent_at"]).strftime("%a, %d %b %Y at %H:%M")
                 quoted = "\n".join("> " + line for line in full_body(r, cfg).split("\n"))
                 msg.set_content(full_body({"body": r["fu_body"]}, cfg) + f"\n\nOn {when}, {name} <{sender}> wrote:\n{quoted}\n")
+                mailtrack.tag(msg, r["email"], "followup")
                 try:
                     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
                         s.login(sender, pw)

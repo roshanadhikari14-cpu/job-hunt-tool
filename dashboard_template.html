@@ -1246,6 +1246,19 @@
   .rp-st.bounced { background: rgba(220,38,38,.10); color: #b91c1c; }
   #rp-table .muted, #rs-table .muted, #rs-runs .muted, #cr-table .muted { color: var(--faint); font-size: 12px; }
   .rp-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rp-st.opened { background: rgba(37,99,235,.10); color: #1d4ed8; }
+  .rp-st.k-Interested { background: rgba(22,163,74,.14); color: #15803d; }
+  .rp-st.k-Not-a-fit { background: rgba(220,38,38,.10); color: #b91c1c; }
+  .rp-st.k-Auto-reply { background: var(--surface-2); color: var(--muted); }
+  .rp-open-when { display: block; color: var(--faint); font-size: 12px; margin-top: 3px; }
+  #rp-table details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 4px; }
+  .rp-msg { white-space: pre-wrap; font-size: 13px; line-height: 1.55; color: var(--text); background: var(--surface-2);
+    border-radius: 8px; padding: 10px 12px; margin-top: 6px; max-height: 320px; overflow: auto; }
+  .rr-list { display: grid; gap: 10px; }
+  .rr-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+  .rr-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .rr-head b { color: var(--text); }
+  .rr-head .muted { color: var(--faint); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -1358,6 +1371,17 @@
         </ul>
       </div>
     </div>
+    <h2 class="section">Replies received <span class="count-pill" id="rr-count"></span></h2>
+    <div class="card contacts-card">
+      <div class="contacts-bar">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="rr-q" placeholder="Search replies" aria-label="Search replies">
+        </label>
+        <select id="rr-kind" aria-label="Reply type"><option value="">All replies</option><option>Interested</option><option>Not a fit</option><option>Other reply</option><option>Auto-reply</option></select>
+      </div>
+      <div class="rr-list" id="rr-list"></div>
+    </div>
     <h2 class="section">Every email sent <span class="count-pill" id="rp-count"></span></h2>
     <div class="card contacts-card">
       <div class="contacts-bar">
@@ -1367,6 +1391,8 @@
         </label>
         <select id="rp-src" aria-label="Source"><option value="">All sources</option><option>Database</option><option>LinkedIn post</option><option>Mail tab</option></select>
         <select id="rp-st" aria-label="Status"><option value="">All statuses</option><option value="sent">No reply yet</option><option value="replied">Replied</option><option value="bounced">Bounced</option><option value="fu">Follow-up sent</option><option value="due">Follow-up due</option></select>
+        <select id="rp-open" aria-label="Opened"><option value="">Opened or not</option><option value="opened">Opened</option><option value="not opened">Not opened</option><option value="opened-noreply">Opened, no reply</option><option value="not tracked">Sent before tracking</option></select>
+        <select id="rp-kind" aria-label="Reply type"><option value="">Any reply type</option><option>Interested</option><option>Not a fit</option><option>Auto-reply</option><option>Other reply</option></select>
         <select id="rp-when" aria-label="Date"><option value="">Any date</option><option value="0">Today</option><option value="1">Since yesterday</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
         <button class="btn primary" id="rp-csv">Download CSV</button>
       </div>
@@ -2659,33 +2685,54 @@ async function loadReport() {
   const k = RP.kpi;
   $('rp-plan').textContent = RP.plan;
   $('rp-kpis').innerHTML = [[k.today, 'Sent today'], [k.week, 'Last 7 days'], [k.total, 'Sent in total'], [k.replied, 'Replied'],
+    [k.interested, 'Interested replies'], [k.opened, 'Opened'], [k.tracked ? Math.round(100 * k.opened / k.tracked) + '%' : '-', 'Open rate (tracked mails)'],
     [k.bounced, 'Bounced'], [k.fu_sent, 'Follow-ups sent'], [k.fu_due, 'Follow-ups due'], [k.ready, 'Ready to send'], [k.drafts, 'In your Gmail Drafts']]
-    .map(([n, l]) => `<div class="rp-kpi"><b>${(n || 0).toLocaleString('en-IN')}</b><span>${l}</span></div>`).join('');
+    .map(([n, l]) => `<div class="rp-kpi"><b>${typeof n === 'string' ? n : (n || 0).toLocaleString('en-IN')}</b><span>${l}</span></div>`).join('');
   $('rp-days').innerHTML = '<thead><tr><th>Day</th><th class="rp-num">Sent</th><th class="rp-num">Follow-ups</th><th class="rp-num">Replied</th><th class="rp-num">Bounced</th></tr></thead><tbody>' +
     RP.days.slice(0, 14).map(d => `<tr><td>${d.day}</td><td class="rp-num">${d.sent}</td><td class="rp-num">${d.fu || 0}</td><td class="rp-num">${d.replied}</td><td class="rp-num">${d.bounced}</td></tr>`).join('') + '</tbody>';
   renderReport();
+  renderReplies();
 }
+const KIND_ORDER = { 'Interested': 0, 'Other reply': 1, 'Not a fit': 2, 'Auto-reply': 3 };
+function renderReplies() {
+  const q = $('rr-q').value.trim().toLowerCase(), kind = $('rr-kind').value;
+  const list = RP.rows.filter(r => r.status === 'replied' && (!kind || r.kind === kind)
+    && (!q || [r.name, r.company, r.email, r.reply_text, r.role].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || b.reply_at.localeCompare(a.reply_at));
+  $('rr-count').textContent = list.length;
+  $('rr-list').innerHTML = list.map(r => `<div class="rr-item"><div class="rr-head"><span><b>${esc(r.name || r.email)}</b>
+      <span class="muted">${esc(r.company)}${r.role ? ' · ' + esc(r.role) : ''}</span></span>
+      <span><span class="rp-st k-${r.kind.replace(/ /g, '-')}">${r.kind}</span> <span class="muted">replied ${esc(r.reply_at)} · you wrote ${r.day}</span></span></div>
+      <div class="rp-msg">${esc(r.reply_text || '(no text)')}</div></div>`).join('') || '<p class="muted">No replies match.</p>';
+}
+['rr-q', 'rr-kind'].forEach(id => $(id).addEventListener('input', renderReplies));
 function reportRows() {
   if (!RP) return [];
-  const q = $('rp-q').value.trim().toLowerCase(), src = $('rp-src').value, st = $('rp-st').value, w = $('rp-when').value;
+  const q = $('rp-q').value.trim().toLowerCase(), src = $('rp-src').value, st = $('rp-st').value, w = $('rp-when').value,
+    op = $('rp-open').value, kind = $('rp-kind').value;
   const since = w === '' ? '' : new Date(Date.now() - (+w) * 864e5).toISOString().slice(0, 10);
   return RP.rows.filter(r => (!src || r.src === src) && (!since || r.day >= since)
     && (!st || (st === 'fu' ? r.fu.startsWith('sent') : st === 'due' ? r.fu.startsWith('due') : r.status === st))
-    && (!q || [r.name, r.company, r.email, r.subject, r.role].join(' ').toLowerCase().includes(q)));
+    && (!op || (op === 'opened-noreply' ? r.open === 'opened' && r.status === 'sent' : r.open === op))
+    && (!kind || r.kind === kind)
+    && (!q || [r.name, r.company, r.email, r.subject, r.role, r.reply_text].join(' ').toLowerCase().includes(q)));
 }
 function renderReport() {
   const rows = reportRows();
   $('rp-count').textContent = rows.length.toLocaleString('en-IN');
-  $('rp-table').innerHTML = '<thead><tr><th>Sent</th><th>To</th><th>Company / role</th><th>Subject</th><th>Source</th><th>Status</th><th>Follow-up</th></tr></thead><tbody>' +
+  $('rp-table').innerHTML = '<thead><tr><th>Sent</th><th>To</th><th>Company / role</th><th>Subject</th><th>Source</th><th>Opened</th><th>Status</th><th>Follow-up</th></tr></thead><tbody>' +
     rows.slice(0, rpLimit).map(r => `<tr><td>${r.day} <span class="muted">${r.time}</span></td><td><b>${esc(r.name)}</b><br><span class="muted">${esc(r.email)}</span></td>
       <td>${esc(r.company)}<br><span class="muted">${esc(r.role)}</span></td><td>${esc(r.subject)}</td><td>${r.src}</td>
-      <td><span class="rp-st ${r.status}">${r.status === 'sent' ? 'no reply yet' : r.status}${r.reply ? ' ' + r.reply : ''}</span></td><td>${r.fu}</td></tr>`).join('') + '</tbody>';
+      <td>${r.open === 'opened' ? `<span class="rp-st opened">opened${r.opens > 1 ? ' ' + r.opens + 'x' : ''}</span><span class="rp-open-when">first ${esc(r.first_open)}${r.last_open !== r.first_open ? '<br>last ' + esc(r.last_open) : ''}${r.open_from ? ' · ' + esc(r.open_from) : ''}</span>`
+        : r.open === 'not opened' ? '<span class="rp-st">not opened</span>' : '<span class="muted">not tracked</span>'}</td>
+      <td><span class="rp-st ${r.status}${r.kind ? ' k-' + r.kind.replace(/ /g, '-') : ''}">${r.status === 'sent' ? 'no reply yet' : r.kind || r.status}${r.reply ? ' ' + r.reply : ''}</span>
+        ${r.reply_text ? `<details><summary>Read ${r.status === 'bounced' ? 'bounce' : 'reply'}</summary><div class="rp-msg">${esc(r.reply_text)}</div></details>` : ''}</td><td>${r.fu}</td></tr>`).join('') + '</tbody>';
   $('rp-more').hidden = rows.length <= rpLimit;
 }
-['rp-q', 'rp-src', 'rp-st', 'rp-when'].forEach(id => $(id).addEventListener('input', () => { rpLimit = 100; renderReport(); }));
+['rp-q', 'rp-src', 'rp-st', 'rp-when', 'rp-open', 'rp-kind'].forEach(id => $(id).addEventListener('input', () => { rpLimit = 100; renderReport(); }));
 $('rp-more').addEventListener('click', () => { rpLimit += 200; renderReport(); });
 $('rp-csv').addEventListener('click', () => {
-  const cols = ['day', 'time', 'name', 'email', 'company', 'role', 'subject', 'src', 'status', 'reply', 'fu'];
+  const cols = ['day', 'time', 'name', 'email', 'company', 'role', 'subject', 'src', 'open', 'opens', 'first_open', 'last_open', 'status', 'kind', 'reply_at', 'reply_text', 'fu'];
   const csv = [cols.join(',')].concat(reportRows().map(r => cols.map(c => '"' + String(r[c] ?? '').replace(/"/g, '""') + '"').join(','))).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
   a.download = 'mail-report.csv'; a.click();

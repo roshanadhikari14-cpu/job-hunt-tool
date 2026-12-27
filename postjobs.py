@@ -522,7 +522,7 @@ def save_drafts(cfg):
     try:
         im.login(sender, pw)
         for r in todo:
-            msg = dbc.build_message({**r, "name": r["person"]}, cfg, sender, resume_for(r, cfg), ps=False)
+            msg = dbc.build_message({**r, "name": r["person"]}, cfg, sender, resume_for(r, cfg), ps=False, track=False)
             if im.append('"[Gmail]/Drafts"', r"(\Draft)", imaplib.Time2Internaldate(time.time()), msg.as_bytes())[0] == "OK":
                 update(r["key"], state="manual", reason="In your Gmail Drafts. Why: " + r["reason"])
                 n += 1
