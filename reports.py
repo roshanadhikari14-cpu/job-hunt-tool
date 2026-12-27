@@ -78,10 +78,17 @@ def _mail(cfg, subject, text, pdf):
 
 
 def _log(kind, f, status):
-    con = _db()
-    con.execute("INSERT INTO report_log VALUES (?,?,?,?)", (datetime.now().isoformat(timespec="seconds"), kind, f.name, status))
-    con.commit()
-    con.close()
+    """Never fails a report that already went out: retries while another task is writing to the database."""
+    import time
+    for i in range(6):
+        try:
+            con = _db()
+            con.execute("INSERT INTO report_log VALUES (?,?,?,?)", (datetime.now().isoformat(timespec="seconds"), kind, f.name, status))
+            con.commit()
+            con.close()
+            return
+        except sqlite3.OperationalError:
+            time.sleep(20)
 
 
 def _kpis(items):
