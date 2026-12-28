@@ -1,0 +1,64 @@
+{
+ "id": "jobCampus00001",
+ "name": "Job tool - Campus jobs refresh (Mon & Thu 6 AM)",
+ "active": true,
+ "settings": {
+  "executionOrder": "v1",
+  "saveDataSuccessExecution": "all",
+  "saveDataErrorExecution": "all",
+  "timezone": "Asia/Kolkata"
+ },
+ "nodes": [
+  {
+   "id": "k1",
+   "name": "Mon and Thu 6 AM",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 6 * * 1,4"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "k2",
+   "name": "Read university career pages",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8765/api/auto/campus",
+    "options": {
+     "timeout": 30000
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Mon and Thu 6 AM": {
+   "main": [
+    [
+     {
+      "node": "Read university career pages",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

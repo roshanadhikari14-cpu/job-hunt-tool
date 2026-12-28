@@ -357,6 +357,12 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/auto/done":
                 portal_auto.mark_done(b.get("email", ""))
                 return self.send(200, {"ok": True})
+            if u.path == "/api/auto/campus":                 # n8n, twice a week: refresh the Campus jobs tab
+                import subprocess
+                exe = Path(sys.executable).with_name("pythonw.exe")
+                subprocess.Popen([str(exe if exe.exists() else sys.executable), str(ROOT / "campus.py")], cwd=str(ROOT),
+                                 creationflags=0x08000000)
+                return self.send(200, {"started": "campus"})
             if u.path == "/api/auto/cloud":
                 return self.send(200, cloud_start(b.get("mode", "full")))
             if u.path == "/api/auto/fix":
