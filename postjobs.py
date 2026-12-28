@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import dbcontacts as dbc
+import emailguess
 import mailer
 import resume_tailor
 from dbcontacts import get, now, put, q
@@ -363,9 +364,15 @@ def settle(r, e):
         return done("manual", hold)
     if not addr:
         c = from_database(r, f["ckey"])
-        if not c:
+        if c:
+            addr, src, f["person"] = c["email"], "database", c["name"]
+        elif f["person"] and f["company"]:            # guess from the poster's name and the company's email pattern
+            addr, why = emailguess.first_guess(r["key"], f["person"], f["company"], f["ckey"], r["text"])
+            if not addr:
+                return done("manual", why)
+            src, e = "guess", {**e, "why": why}
+        else:
             return done("manual", "No email in the post")
-        addr, src, f["person"] = c["email"], "database", c["name"]
     if q("SELECT 1 FROM outreach WHERE email=? AND (sent_at IS NOT NULL OR status IN ('sent','replied','bounced'))", (addr,)) \
             or q("SELECT 1 FROM dbc WHERE email=? AND sent_at IS NOT NULL", (addr,)) \
             or q("SELECT 1 FROM post_jobs WHERE email=? AND key!=? AND (state IN ('pick','ready','sending','sent','hold','drafting') "
@@ -629,7 +636,7 @@ def record(r, message_id):
                        subject=?, body=?, angle=?, drafted_at=?, status='sent', sent_at=?, message_id=?, error='' WHERE email=?""",
                     (name, dbc.first_name(name) if r["person"] else "", r["company"], r["role"],
                      r["author_url"] if slug(r["author_url"]) else "",
-                     "written in LinkedIn post" if r["email_from"] == "post" else "database contact",
+                     {"post": "written in LinkedIn post", "guess": "guessed from name and company pattern"}.get(r["email_from"], "database contact"),
                      "LinkedIn post (daily): " + r["source"], r["subject"], r["body"], "Answers a LinkedIn hiring post",
                      r["drafted_at"], now(), message_id, r["email"]))
         # The database list must not write to the same person, or to this company again straight away.
@@ -644,10 +651,13 @@ def send_ready(cfg):
     with dbc.db() as con:
         con.execute("UPDATE post_jobs SET state='failed', error='Interrupted while sending; it may have gone out' WHERE state='sending'")
         con.execute("UPDATE post_jobs SET state='manual', reason='The post is several days old now' "
-                    "WHERE state IN ('ready','pick') AND found_at<?", (old,))
+                    "WHERE state IN ('ready','pick') AND found_at<? "
+                    "AND key NOT IN (SELECT key FROM email_guesses WHERE tried LIKE '%,%')", (old,))   # a retry after a bounce
     offline = 0
     while enabled() and open_now() and not dbc.held() and get("posts_to_drafts") != "1" and sent_today() < day_cap() and dbc.sent_today(True) < dbc.GMAIL_DAY_CAP:
-        nxt = q("SELECT * FROM post_jobs WHERE state='ready' ORDER BY found_at DESC LIMIT 1")
+        guess_ok = emailguess.guesses_sent_today() < emailguess.DAY_CAP    # few guesses a day keeps bounces low
+        nxt = q("SELECT * FROM post_jobs WHERE state='ready' AND (email_from IS NOT 'guess' OR ?) ORDER BY found_at DESC LIMIT 1",
+                (guess_ok,))
         if not nxt:
             break
         r = nxt[0]
@@ -706,6 +716,10 @@ def daily():
         dbc.refresh_known()                          # includes drafts you have sent yourself from Gmail
     except Exception as e:
         log.warning("could not refresh the list of people already emailed: %s", e)
+    try:
+        log.info("guessed emails: %s", emailguess.advance())   # bounced guess -> next pattern; quiet 2 days -> verified
+    except Exception as e:
+        log.warning("guessed emails: %s", e)
     send_ready(cfg)                                  # anything left from before goes first
     collect(cfg)
     judge(cfg)
@@ -809,7 +823,9 @@ def listing(tab="all", page=0, size=50):
     w = TABS.get(tab, TABS["all"])
     rows = q(f"SELECT p.*, o.status mail_status, o.reply_snippet, o.reply_at {JOIN} WHERE {w} "
              "ORDER BY COALESCE(p.sent_at, p.found_at) DESC LIMIT ? OFFSET ?", (size, page * size))
+    guess = emailguess.states()
     for r in rows:
+        r["guess"] = guess.get(r["key"], "") if r["email_from"] == "guess" else ""
         f = resume_tailor.paths("post", r["key"])
         r["resume"] = f["html"].name if f["html"].exists() else ""
     return {"rows": rows, "total": q(f"SELECT COUNT(*) c {JOIN} WHERE {w}")[0]["c"], "size": size}

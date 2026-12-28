@@ -1266,6 +1266,7 @@
   .rr-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
   .rr-head b { color: var(--text); }
   .rr-head .muted { color: var(--faint); font-size: 12px; }
+.g-try{color:#c2610c;font-weight:600}.g-ok{color:#15803d;font-weight:600}.g-bad{color:#b91c1c;text-decoration:line-through}
 .cp-det{margin-top:6px;font-size:12.5px}.cp-det summary{cursor:pointer;color:var(--accent,#4f46e5)}.cp-det div{margin:3px 0}
 </style>
 </head>
@@ -3068,6 +3069,9 @@ async function loadPosts() {
   if (!$('view-posts').hidden) postsTimer = setTimeout(loadPosts, POSTS && POSTS.running ? 15000 : 60000);
 }
 const postLink = r => /^https:\/\/([a-z]+\.)?linkedin\.com\//.test(r.post_url || '') ? r.post_url : /^https:\/\/([a-z]+\.)?linkedin\.com\//.test(r.author_url || '') ? r.author_url : '';
+const guessCls = r => !r.guess ? '' : r.guess === 'verified' ? 'g-ok' : r.guess === 'failed' || r.mail_status === 'bounced' ? 'g-bad' : 'g-try';
+const guessTip = r => !r.guess ? (r.email || '') : r.guess === 'verified' ? r.email + ': guessed, no bounce, so it works (pattern saved for this company)'
+  : r.guess === 'failed' ? 'All guessed addresses bounced' : r.email + ': guessed from the name and the company email pattern; turns green if no bounce in 2 days';
 function renderPosts() {
   const c = POSTS.counts, l = POSTS.list;
   $('posts-tab-n').textContent = num(c.all);
@@ -3081,7 +3085,7 @@ function renderPosts() {
     (l.rows.map(r => {
       const st = r.mail_status === 'replied' || r.mail_status === 'bounced' ? r.mail_status : r.state, u = postLink(r);
       return `<tr data-post="${esc(r.key)}"><td class="clip"><b>${esc(r.role || (r.text || '').slice(0, 60))}</b></td><td class="clip">${esc(r.company || '')}</td>
-        <td class="sub clip">${esc(r.location || '')}</td><td class="sub clip" title="${esc(r.email || '')}">${esc(r.email || '')}</td><td class="sub clip wide" title="${esc(r.reason || '')}">${esc(r.reason || '')}</td>
+        <td class="sub clip">${esc(r.location || '')}</td><td class="sub clip ${guessCls(r)}" title="${esc(guessTip(r))}">${esc(r.email || '')}${r.guess ? ' <small>(' + (r.guess === 'verified' ? 'works' : r.guess === 'failed' ? 'bounced' : 'guessed') + ')</small>' : ''}</td><td class="sub clip wide" title="${esc(r.reason || '')}">${esc(r.reason || '')}</td>
         <td><span class="st ${POST_CLS[st] || st}">${POST_STATE[st] || st.charAt(0).toUpperCase() + st.slice(1)}</span></td><td class="sub">${esc((r.found_at || '').slice(0, 16).replace('T', ' '))}</td>
         <td class="sub">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener" data-stop>open</a>` : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="8" class="sub">Nothing here yet.</td></tr>') + '</tbody>';
