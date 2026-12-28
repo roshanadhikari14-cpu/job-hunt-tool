@@ -718,6 +718,8 @@ def daily():
         log.warning("could not refresh the list of people already emailed: %s", e)
     try:
         log.info("guessed emails: %s", emailguess.advance())   # bounced guess -> next pattern; quiet 2 days -> verified
+        if emailguess.report():                                  # one-time report once the first batch is settled
+            log.info("guessed emails report sent")
     except Exception as e:
         log.warning("guessed emails: %s", e)
     send_ready(cfg)                                  # anything left from before goes first

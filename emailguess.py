@@ -242,3 +242,50 @@ if __name__ == "__main__":
         print(advance())
     else:
         print("global pattern order:", global_order()[:6])
+
+
+def report(force=False):
+    """One-time email to the user (own Gmail) once the first guesses are settled: who was guessed, what happened,
+    which company patterns were learned.  Sent when nothing sent is still waiting on the 2-day check."""
+    import html
+    from datetime import datetime as dt
+    import reports
+    import uni_jobs
+    init()
+    if dbc.get("guess_report_sent") and not force:
+        return False
+    rows = q("SELECT g.*, p.role, p.state pstate, p.sent_at, p.reason, o.status ostatus FROM email_guesses g "
+             "JOIN post_jobs p ON p.key=g.key LEFT JOIN outreach o ON o.email=g.current ORDER BY g.updated")
+    sent = [r for r in rows if r["sent_at"]]
+    if not force and (not sent or any(r["state"] == "guessing" for r in sent)):
+        return False
+    E = lambda s: html.escape(str(s or ""))
+    word = {"verified": "Works (no bounce)", "failed": "All guesses bounced", "guessing": "Waiting"}
+    table = lambda cols, rs: ("<table><tr>" + "".join(f"<th>{c}</th>" for c in cols) + "</tr>"
+                              + "".join("<tr>" + "".join(f"<td>{E(c)}</td>" for c in r) + "</tr>" for r in rs) + "</table>")
+    pats = q("SELECT * FROM email_patterns ORDER BY verified DESC, updated DESC")
+    n = lambda s: sum(1 for r in rows if r["state"] == s)
+    doc = f"""<html><head><meta charset="utf-8"><style>{reports.CSS} td,th{{font-size:9px}}</style></head><body><div class="wrap">
+<h1>Guessed emails report - {dt.now():%d %b %Y}</h1>
+<p>LinkedIn hiring posts with a person and company but no email: the tool guessed one address at a time from the
+company's email pattern, sent your application, and watched for bounces for {VERIFY_DAYS} days.</p>
+{table(["What", "Count"], [("People guessed", len(rows)), ("Emails sent to a guess", len(sent)),
+       ("Address works (no bounce)", n("verified")), ("All guesses bounced", n("failed")),
+       ("Still waiting / not sent yet", n("guessing")), ("Company email patterns known", len(pats)),
+       ("...of them confirmed by a sent email", sum(1 for p in pats if p["verified"]))])}
+<h2>Each person</h2>
+{table(["Person", "Company", "Role", "Domain", "Addresses tried", "Current address", "Result", "Sent"],
+       [(r["person"], r["company"], r["role"], r["domain"], ", ".join(json.loads(r["tried"])), r["current"],
+         "Bounced" if r["ostatus"] == "bounced" and r["state"] == "guessing" else word.get(r["state"], r["state"]),
+         (r["sent_at"] or "not yet")[:16].replace("T", " ")) for r in rows])}
+<h2>Company email patterns learned ({len(pats)})</h2>
+<p>Used for every future guess at these companies. "verified" = confirmed by an email that did not bounce;
+"database" = majority pattern among known addresses there.</p>
+{table(["Domain", "Pattern", "Source", "Known addresses"], [(p["domain"], p["pattern"], p["source"], p["samples"]) for p in pats])}
+<h2>Overall pattern order used when a company is unknown</h2><p>{E(", ".join(global_order()))}</p>
+</div></body></html>"""
+    pdf = reports._pdf(doc, f"Guessed_Emails_Report_{dt.now():%Y-%m-%d}.pdf")
+    uni_jobs.mail([pdf], f"Guessed emails report - {n('verified')} working, {n('failed')} bounced, {len(pats)} company patterns",
+                  "Attached: every guessed email, what happened (works / bounced), and the company email patterns collected.")
+    dbc.put("guess_report_sent", dt.now().isoformat())
+    return True
