@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const ALLOWED = new Set(['/api/auto/done', '/api/auto/watchlist/save', '/api/auto/report', '/api/auto/fresh', '/api/auto/alerts',
   '/api/auto/watchlist', '/api/auto/refresh', '/api/auto/act', '/api/auto/fix', '/api/mark', '/api/outcome']);
 const PAGES = { '/api/report': 'report', '/api/research': 'research', '/api/dbc': 'dbc', '/api/mail': 'mail', '/api/run': 'run',
-  '/api/auto/health': 'auto_health', '/api/auto/runs': 'auto_runs', '/api/auto/actions': 'auto_actions', '/api/auto/extra': 'auto_extra' };
+  '/api/auto/health': 'auto_health', '/api/auto/runs': 'auto_runs', '/api/auto/actions': 'auto_actions', '/api/auto/extra': 'auto_extra', '/api/campus': 'campus' };
 const TABS = { all: '1=1', ready: "state='ready'", sent: 'sent_at IS NOT NULL', noreply: "state='sent'", replied: "state='replied'",
   bounced: "state IN ('bounced','failed')", pool: "state='pool'", skipped: "state='skipped'" };
 const ORDER = {

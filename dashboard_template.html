@@ -1321,6 +1321,7 @@
     <button class="ptab sc-college" role="tab" data-group="jobs" data-view="main" data-scope="college" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Colleges <span class="ptab-n" id="sc-college-n"></span></button>
     <button class="ptab sc-wfh" role="tab" data-group="jobs" data-view="main" data-scope="wfh" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Work from home <span class="ptab-n" id="sc-wfh-n"></span></button>
     <button class="ptab sc-analyst" role="tab" data-group="jobs" data-view="main" data-scope="analyst" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Analyst <span class="ptab-n" id="sc-analyst-n"></span></button>
+    <button class="ptab campus" role="tab" data-group="jobs" data-view="campus" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg>Campus jobs <span class="ptab-n" id="campus-tab-n"></span></button>
         <button class="ptab followups" role="tab" data-group="jobs" data-view="followups" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Application follow-ups <span class="ptab-n" id="fu-tab-n"></span></button>
     <button class="ptab contacts" role="tab" data-group="people" data-view="contacts" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Contacts <span class="ptab-n" id="ct-tab-n"></span></button>
     <button class="ptab linkedin" role="tab" data-group="jobs" data-view="linkedin" aria-selected="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>LinkedIn jobs <span class="ptab-n" id="li-tab-n"></span></button>
@@ -1397,6 +1398,27 @@
     <h2 class="section">Recent automation runs</h2>
     <div class="card contacts-card"><div class="table-wrap"><table class="ctable" id="au-runs"></table></div></div>
   </div><!-- /view-auto -->
+  <div id="view-campus" class="view" hidden>
+    <h2 class="section">Campus jobs: universities, colleges and institutes</h2>
+    <div class="rp-plan" id="cp-plan">Non-teaching openings read from the career pages and recruitment notices of universities and institutes (Bengaluru first, then the big ones across India), plus university jobs on LinkedIn, Naukri and Indeed. Left out: professor, faculty, teaching, research and post-doc posts, posts that require a PhD, and junior posts (assistant, clerk, technician). Apply on the institution's own page using the link.</div>
+    <div class="card contacts-card">
+      <div class="contacts-bar">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="cp-q" placeholder="Search role, institution or city" aria-label="Search campus jobs">
+        </label>
+        <select id="cp-city" aria-label="City"><option value="">All cities</option><option value="blr">Bengaluru</option><option value="other">Outside Bengaluru</option></select>
+        <select id="cp-src" aria-label="Source"><option value="">All sources</option><option value="site">University websites</option><option value="js">Job sites</option></select>
+        <select id="cp-lvl" aria-label="Level"><option value="">All levels</option><option value="senior">Senior</option><option value="mid">Mid</option></select>
+        <select id="cp-fit" aria-label="Fit"><option value="">Any fit</option><option value="6">Fit 6+</option><option value="8">Fit 8+</option></select>
+        <span class="muted" id="cp-count"></span>
+      </div>
+      <div class="table-wrap"><table class="ctable" id="cp-jobs"></table></div>
+    </div>
+    <details class="card contacts-card" id="cp-sites-box"><summary><b>Career portals checked</b> <span class="count-pill" id="cp-sites-n"></span> <span class="muted">every institution's careers page, with what was found</span></summary>
+      <div class="table-wrap"><table class="ctable" id="cp-sites"></table></div>
+    </details>
+  </div><!-- /view-campus -->
   <div id="view-report" class="view" hidden>
     <div class="rp-plan" id="rp-plan"></div>
     <div class="rp-two" style="margin-top:0;margin-bottom:14px">
@@ -2392,7 +2414,7 @@ document.addEventListener('click', e => {
                       : toast('Select the note and copy it.');
 });
 
-const VIEWS = ['auto', 'report', 'research', 'main', 'followups', 'contacts', 'linkedin', 'mail', 'dbc', 'posts'];
+const VIEWS = ['auto', 'campus', 'report', 'research', 'main', 'followups', 'contacts', 'linkedin', 'mail', 'dbc', 'posts'];
 let SCOPE = 'all';
 const isAnalyst = j => (j.tags || []).includes('analyst');
 const isRemote = j => /remote|work from home|\bwfh\b/i.test(j.location || '');
@@ -2441,6 +2463,7 @@ function showView(v, scope) {
   document.querySelector('.view-tabs').classList.toggle('solo', n < 2);
   if (v === 'report') loadReport();
   if (v === 'auto') loadAuto();
+  if (v === 'campus') loadCampus();
   if (v === 'research') loadResearch();
   if (v === 'main') applyScope();
   if (v === 'mail') loadMail();
@@ -2752,6 +2775,31 @@ async function loadAuto(fresh) {
     loadExtra();
   } catch (e) { $('au-checks').innerHTML = `<tbody><tr><td>${esc(e.message)}</td></tr></tbody>`; }
 }
+let CP = null;
+async function loadCampus() {
+  if (!CP) $('cp-jobs').innerHTML = '<tbody><tr><td class="muted">Loading…</td></tr></tbody>';
+  try { CP = await api('GET', '/api/campus'); } catch (e) { $('cp-jobs').innerHTML = `<tbody><tr><td>${esc(e.message)}</td></tr></tbody>`; return; }
+  $('campus-tab-n').textContent = CP.jobs.length || '';
+  renderCampus();
+  const s = CP.sites;
+  $('cp-sites-n').textContent = s.length;
+  $('cp-sites').innerHTML = '<thead><tr><th>Institution</th><th>City</th><th>Careers page</th><th>Openings kept</th><th>Checked</th></tr></thead><tbody>' +
+    s.map(x => `<tr><td><b>${esc(x.institution)}</b></td><td>${esc(x.city || '')}</td><td><a href="${esc(x.portal)}" target="_blank" rel="noopener">open portal</a><br><span class="muted">${esc(x.status)}</span></td><td class="rp-num">${x.openings || 0}</td><td class="muted">${esc((x.checked_at || '').slice(0, 10))}</td></tr>`).join('') + '</tbody>';
+}
+function renderCampus() {
+  if (!CP) return;
+  const q = $('cp-q').value.trim().toLowerCase(), city = $('cp-city').value, src = $('cp-src').value, lvl = $('cp-lvl').value, fit = +$('cp-fit').value || 0;
+  const blr = x => /bengaluru|bangalore/i.test(x.city || '');
+  const rows = CP.jobs.filter(x => (!q || `${x.title} ${x.institution} ${x.city}`.toLowerCase().includes(q))
+    && (!city || (city === 'blr' ? blr(x) : !blr(x)))
+    && (!src || (src === 'site' ? x.source === 'University website' : x.source !== 'University website'))
+    && (!lvl || x.level === lvl) && (!fit || (x.fit || 0) >= fit));
+  $('cp-count').textContent = rows.length + ' of ' + CP.jobs.length + ' openings' + (CP.updated ? ' · updated ' + CP.updated.slice(0, 16).replace('T', ' ') : '');
+  $('cp-jobs').innerHTML = '<thead><tr><th>Fit</th><th>Role</th><th>Institution</th><th>City</th><th>Level / PhD</th><th>Last date</th><th>Apply</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(x => `<tr><td class="rp-num">${x.fit == null ? '–' : x.fit}</td><td><b>${esc(x.title)}</b><br><span class="muted">${esc(x.why || x.summary || '')}</span></td><td>${esc(x.institution)}<br><span class="muted">${esc(x.source)}</span></td><td>${esc(x.city || '')}</td><td>${esc(x.level || '–')}<br><span class="muted">PhD: ${x.phd === 'preferred' ? 'preferred, not required' : 'not required'}</span></td><td>${esc(x.last_date || '–')}</td><td><a href="${esc(x.link)}" target="_blank" rel="noopener">job page</a>${x.portal && x.portal !== x.link ? `<br><a class="muted" href="${esc(x.portal)}" target="_blank" rel="noopener">careers portal</a>` : ''}</td></tr>`).join('')
+      : '<tr><td class="muted">No openings match these filters.</td></tr>') + '</tbody>';
+}
+['cp-q', 'cp-city', 'cp-src', 'cp-lvl', 'cp-fit'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener(id === 'cp-q' ? 'input' : 'change', renderCampus); });
 let AX = null;
 async function loadExtra() {
   try { AX = await api('GET', '/api/auto/extra'); } catch (e) { return; }
@@ -2879,7 +2927,7 @@ function saveState() {
 }
 function autoRefresh() {
   // Don't reload while you're typing or while the resume window is open.
-  if (document.activeElement === $('q') || !$('resume-modal').hidden || !$('view-dbc').hidden || !$('view-posts').hidden || !$('view-auto').hidden) { setTimeout(autoRefresh, 5000); return; }
+  if (document.activeElement === $('q') || !$('resume-modal').hidden || !$('view-dbc').hidden || !$('view-posts').hidden || !$('view-auto').hidden || !$('view-campus').hidden) { setTimeout(autoRefresh, 5000); return; }
   saveState();
   location.reload();
 }

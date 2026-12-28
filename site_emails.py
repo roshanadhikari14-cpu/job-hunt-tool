@@ -215,6 +215,7 @@ def run(config=None, only=""):
                     total += 1
                     if mail_worthy(addr, kind, ctx):
                         mail += add_to_mail_tab(con, addr, inst["name"], kind, inst.get("location", ""), page)
+            con.commit()                 # save per institution: an open write would lock the database for hours
             log.info("%s: %d pages read, %d new email addresses %s", inst["name"], pages, len(new),
                      ", ".join(new[:6]))
     log.info("Website emails: %d new addresses, %d added to the Mail tab", total, mail)

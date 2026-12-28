@@ -12,6 +12,7 @@
 Nothing is sent unless daily sending is switched on (Start button in the tab).
 """
 import email
+import email.header
 import email.utils
 import imaplib
 import json
@@ -477,7 +478,8 @@ FAMILIES = {
                     "stakeholders, revenue from partnerships, closing and growing accounts)",
     "program": "Program Manager / Operations Manager (running programs end to end, leading teams, process improvement, "
                "dashboards, cross-functional delivery)",
-    "success": "Customer Success / Account Management lead (onboarding, retention, renewals, satisfaction, escalations)",
+    "analytics": "Business / Data Analytics (dashboards, SQL, reporting, insights, KPI tracking, process and automation "
+                 "tools); not a data science or engineering job",
     "founders": "Founder's Office / Chief of Staff (cross-functional execution, partnerships, operations, reporting)",
 }
 VALUES = {
@@ -502,9 +504,9 @@ You get several contacts. Each is a separate stranger at a separate company: nev
 
 For each contact decide first:
 - fit: say "no" when the LinkedIn profile shows the person has left this company, or the company clearly could not
-  employ a program, partnerships, operations or customer success person. Otherwise "yes".
+  employ a program, partnerships, operations or analytics person. Otherwise "yes".
 - sector: tech, nontech, edu or impact, judged from the company's name and anything given.
-- family: the kind of role that fits best there: partnerships, program, success or founders (founders = Founder's
+- family: the kind of role that fits best there: partnerships, program, analytics or founders (founders = Founder's
   Office, only when writing to a founder or CEO of a small company).
 - role: the job title {FIRST} asks about. If an OPENING is given and suits {FIRST}, use its title,
   tidied up (drop "Posted 1 year ago", years and codes). Ignore a given OPENING that is technical/engineering-specific,
@@ -528,7 +530,7 @@ they want to join. Short, specific to this person and company, easy to say yes t
   2. Relevant experience, tied to THIS role: "I have 7+ years in <two areas that match the role>", then one or two
      plain things {FIRST} has done that this role needs (for example partnerships with universities, leading a team,
      program delivery, student or client success, renewals and retention, operations). Pick different ones for a
-     partnerships, program, success, operations or founder's office role. Use a number only when it helps, such as a team
+     partnerships, program, analytics, operations or founder's office role. Use a number only when it helps, such as a team
      size or number of students. NEVER mention money: no crore, lakh, rupee, revenue or pay figures.
      Then one short sentence on skills: stakeholder management, plus SQL, dashboards and automation tools. Never say or
      imply at which employer the tools were used.
@@ -937,19 +939,106 @@ def fu_due():
                "ORDER BY sent_at", (old, recent))]
     done = {r["e"] for r in q("SELECT lower(email) e FROM dbc WHERE fu_sent_at IS NOT NULL OR state='replied' UNION "
                                "SELECT lower(email) FROM outreach WHERE fu_sent_at IS NOT NULL OR status='replied'")}
-    out, seen = [], set()
+    # One follow-up per organisation: none if anyone there already got one recently.
+    followed = {org_of(r["e"]) for r in q("SELECT lower(email) e FROM dbc WHERE fu_sent_at > ? UNION "
+                                           "SELECT lower(email) FROM outreach WHERE fu_sent_at > ?", (recent, recent))}
+    try:
+        opened = mailtrack.by_email()
+    except Exception:
+        opened = {}
+    best = {}
     for r in rows:
         e = r["email"].lower()
-        if e in done or e in seen or company_conflict({**r, "ckey": r.get("ckey") or ""}).startswith("This company replied"):
+        if e in done or NEVER.search(f"{r.get('company') or ''} {e}") or replied_org(e) or org_of(e) in followed \
+                or company_conflict({**r, "ckey": r.get("ckey") or ""}).startswith("This company replied"):
             continue
-        seen.add(e)
-        out.append(r)
-    try:                                   # people who opened the email twice or more get their follow-up first
-        opened = mailtrack.by_email()
-        out.sort(key=lambda r: -int((opened.get(r["email"].lower()) or {}).get("opens", 0) >= 2))
-    except Exception:
-        pass
+        org = org_of(e)
+        score = (int((opened.get(e) or {}).get("opens", 0) >= 2), _fu_rank(r))
+        if org not in best or score > best[org][0]:
+            best[org] = (score, r)
+    out = [r for _, r in best.values()]
+    out.sort(key=lambda r: (-int((opened.get(r["email"].lower()) or {}).get("opens", 0) >= 2), r["sent_at"]))
     return out
+
+
+RELEVANT = re.compile(r"placement|career|corporate relation|industry relation|partnership|alliance|program|operations|"
+                      r"admission|outreach|founder|chief of staff|business", re.I)
+
+
+def _fu_rank(r):
+    """Who in an organisation gets the one follow-up: a senior person in the relevant function first, then any
+    senior person, then a manager, then a team mailbox."""
+    t = f"{r.get('name') or ''} {r.get('title') or ''} {r.get('role') or ''}"
+    return (2 * bool(LEADER.search(t)) + bool(SENIOR.search(t)) + bool(RELEVANT.search(t)),
+            -int(bool(re.search(r"team|^hr\b|careers?@|jobs@|info@", t + " " + r["email"], re.I))))
+
+
+# ---------- replies from anyone at the organisation (a recruiter may answer from another address or domain) ----------
+INBOX_AUTO = re.compile(r"no-?reply|notification|mailer|daemon|postmaster|newsletter|news@|alerts?@|digest|updates?@|"
+                        r"offers?@|marketing|promo|linkedin|naukri|indeed|glassdoor|google\.com|roshanadhikari", re.I)
+AUTO_SUBJECT = re.compile(r"^\s*(automatic reply|auto.?reply|out of (the )?office|ooo\b|thanks? (you )?for applying|"
+                          r"we (have )?received your|undeliverable|delivery status)", re.I)
+_GENERIC_LABELS = {"com", "in", "co", "org", "net", "edu", "ac", "tech", "io", "ai", "app", "gov", "info", "biz", "us",
+                   "uk", "global", "ind", "mail"}
+
+
+def org_of(addr):
+    """'ta2@nxtwave.tech' and 'abhishek@nxtwave.in' both give 'nxtwave'; free mail stays the full address."""
+    addr = (addr or "").lower().strip()
+    dom = addr.split("@")[-1]
+    if dom in FREE_MAIL:
+        return addr
+    parts = [p for p in dom.split(".") if p not in _GENERIC_LABELS]
+    return parts[-1] if parts else dom
+
+
+def replied_org(addr):
+    org = org_of(addr)
+    try:
+        return bool(org) and bool(q("SELECT 1 FROM replied_orgs WHERE org=?", (org,)))
+    except sqlite3.OperationalError:          # table not made yet (first run)
+        return False
+
+
+def scan_inbox_orgs(days=45):
+    """Record every organisation that wrote back from any address (not auto-replies or newsletters), if it is one
+    we emailed. Run with the hourly reply check."""
+    with db() as con:
+        con.execute("CREATE TABLE IF NOT EXISTS replied_orgs (org TEXT PRIMARY KEY, email TEXT, subject TEXT, at TEXT)")
+    emailed = {org_of(r["e"]) for r in q("SELECT email e FROM dbc WHERE sent_at IS NOT NULL UNION "
+                                          "SELECT email FROM outreach WHERE sent_at IS NOT NULL")}
+    _, sender, pw = mailer._mail_cfg(mailer.load_cfg())
+    since = (datetime.now() - timedelta(days=days)).strftime("%d-%b-%Y")
+    im, found = imaplib.IMAP4_SSL("imap.gmail.com"), 0
+    try:
+        im.login(sender, pw)
+        im.select("INBOX", readonly=True)
+        ids = (im.search(None, f'(SINCE "{since}")')[1][0] or b"").split()
+        for i in range(0, len(ids), 200):
+            for part in im.fetch(b",".join(ids[i:i + 200]), "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])")[1]:
+                if not isinstance(part, tuple):
+                    continue
+                m = email.message_from_bytes(part[1])
+                addr = email.utils.parseaddr(m.get("From", ""))[1].lower()
+                try:
+                    subj = str(email.header.make_header(email.header.decode_header(m.get("Subject", ""))))
+                except Exception:
+                    subj = m.get("Subject", "")
+                org = org_of(addr)
+                brand = addr.split("@")[0] == org and not re.match(r"\s*re\b", subj, re.I)   # uber@uber.com adverts
+                if not addr or brand or INBOX_AUTO.search(addr) or AUTO_SUBJECT.search(subj) or org not in emailed:
+                    continue
+                with db() as con:
+                    found += con.execute("INSERT OR IGNORE INTO replied_orgs VALUES (?,?,?,?)",
+                                         (org, addr, subj[:200], m.get("Date", "")[:31])).rowcount
+    finally:
+        try:
+            im.logout()
+        except Exception:
+            pass
+    if found:
+        log.info("organisations that wrote back (any address): %d new", found)
+    return found
 
 
 def mark_fu(f, **fields):
@@ -1001,6 +1090,8 @@ def company_conflict(r):
     """'' if this company is fine to write to now; else why not (replied before, or written to recently from any tab)."""
     dom = lambda e: (e or "").split("@")[-1].lower()
     ck, dm = r["ckey"], dom(r["email"])
+    if replied_org(r["email"]):              # someone there wrote back, from any of their addresses
+        return "This company replied before"
     since = (datetime.now() - timedelta(days=COMPANY_GAP_DAYS)).isoformat()
     same = lambda e, c: (dm not in FREE_MAIL and dom(e) == dm) or (ck and company_key(c or "") == ck)
     for x in q("SELECT email, company FROM dbc WHERE state='replied' AND email!=?", (r["email"],)) \
@@ -1134,6 +1225,10 @@ def check_replies():
             im.logout()
         except Exception:
             pass
+    try:                                     # also replies from other addresses at the same organisation
+        scan_inbox_orgs()
+    except Exception as e:
+        log.warning("inbox organisation scan: %s", str(e)[:150])
     return found
 
 

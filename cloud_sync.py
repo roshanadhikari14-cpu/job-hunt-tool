@@ -148,7 +148,7 @@ def dashboard_data():
 
 PAGES = [("report", "/api/report"), ("research", "/api/research"), ("dbc", "/api/dbc"), ("mail", "/api/mail"),
          ("run", "/api/run"), ("auto_health", "/api/auto/health"), ("auto_runs", "/api/auto/runs"),
-         ("auto_actions", "/api/auto/actions"), ("auto_extra", "/api/auto/extra")]
+         ("auto_actions", "/api/auto/actions"), ("auto_extra", "/api/auto/extra"), ("campus", "/api/campus")]
 POST_TABS = ["all", "ready", "manual", "sent", "replied", "bounced", "skipped"]
 
 

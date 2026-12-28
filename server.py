@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlparse
 import yaml
 
 import autopilot
+import campus
 import portal_auto
 import jobalerts
 import reports
@@ -301,6 +302,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, autopilot.health())
             if u.path == "/api/auto/actions":
                 return self.send(200, {"actions": portal_auto.actions(), "digest": portal_auto.last_digest()})
+            if u.path == "/api/campus":
+                return self.send(200, campus.listing())
             if u.path == "/api/auto/extra":
                 return self.send(200, {"alerts": jobalerts.listing(), "watch": watchlist.listing(), "reports": reports.listing(),
                                        "fresh": fresh_status()})

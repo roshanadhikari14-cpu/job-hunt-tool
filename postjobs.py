@@ -42,7 +42,7 @@ MAX_AGE_DAYS = 3                    # older posts are not worth a "saw your post
 EXPIRE_DAYS = 10                    # a prepared email waits this long for sending (the user may hold sending)
 WINDOW = "past-24h"                 # LinkedIn's date filter; the deep search uses "past-week"
 WFH_QUERIES = ["hiring remote program manager India", "work from home operations manager hiring India",
-               "hiring remote partnerships manager India", "remote customer success manager hiring India",
+               "hiring remote partnerships manager India", "hiring remote business analyst India",
                "hiring remote chief of staff India", "work from home hiring edtech manager",
                "hiring senior program manager remote", "hiring partnerships lead work from home"]
 COMPANY_GAP_DAYS = 7
@@ -50,7 +50,7 @@ COMPANY_GAP_DAYS = 7
 EMAIL_QUERIES = ["hiring program manager share your CV at", "hiring partnerships manager send resume to email",
                  "hiring operations manager email your resume", "hiring senior manager partnerships drop your CV",
                  "looking for program manager share resume gmail", "hiring head partnerships share CV email",
-                 "hiring customer success manager send CV", "hiring alliances manager share your resume",
+                 "hiring data analyst share your CV", "hiring alliances manager share your resume",
                  "hiring chief of staff send your resume", "hiring business development manager edtech share CV",
                  "hiring corporate relations manager send resume", "hiring program lead interested candidates share CV"]
 
@@ -58,9 +58,9 @@ QUERIES = ["hiring partnerships manager edtech Bangalore", "hiring program manag
            "we are hiring partnerships manager India share your CV", "hiring operations manager Bangalore resume",
            "hiring chief of staff Bangalore", "hiring manager Dehradun", "hiring university admissions outreach manager",
            "hiring founders office Bengaluru", "hiring corporate relations placement head university",
-           "hiring customer success manager remote India", "hiring strategic partnerships alliances manager India",
+           "hiring business analytics manager remote India", "hiring strategic partnerships alliances manager India",
            "hiring training delivery manager edtech Bangalore", "hiring program manager NGO foundation India",
-           "hiring institutional partnerships manager university", "hiring student success manager India",
+           "hiring institutional partnerships manager university", "hiring data analytics manager Bangalore",
            "hiring operations head edtech Bangalore"]
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS post_jobs (
@@ -265,12 +265,13 @@ Who {NAME} is:
 
 For each post decide verdict:
 - "apply": a real employer or recruiter is hiring now for at least one role that suits {FIRST}: program, partnerships,
-  alliances, operations, student/customer success, institutional or corporate relations, placements, chief of staff or
+  alliances, operations, business or data analytics (dashboards, SQL, reporting; not data science), institutional or corporate relations, placements, chief of staff or
   founder's office, at mid-senior level (about 5+ years, or manager/lead/head level).
   Location must be one of: {PLACES}. A location that is not stated is fine only when the employer or post is clearly
   Indian. Skip jobs in other countries, unless the post says people in India can work remotely.
 - "skip": anything else. Always skip: someone looking for a job themselves; agencies or vendors looking for partners;
-  intern, fresher, teaching, engineering or pure field-sales roles; stated pay below {PAY} LPA; the lowest experience asked is under 4 years (so 1-8 years is a skip);
+  intern, fresher, teaching, engineering or pure field-sales roles; customer success, client success, account management
+  or customer support roles; stated pay below {PAY} LPA; the lowest experience asked is under 4 years (so 1-8 years is a skip);
   on-site elsewhere; congratulation or opinion posts; course or training adverts; anything asking for a fee, or that
   looks like a scam or bulk lead collection.
 Other fields:

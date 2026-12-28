@@ -27,15 +27,16 @@ UA = {"User-Agent": "Mozilla/5.0 (job-search tool)"}
 
 QUERIES_TECH = ["business analyst", "data analyst", "business intelligence", "analytics manager", "product analyst",
                 "operations analyst", "reporting analyst", "power bi", "sql analyst", "automation specialist",
-                "no-code", "ai operations", "revenue operations", "growth analyst", "insights analyst"]
-QUERIES_OPS = ["program manager", "operations manager", "customer success manager", "project manager",
+                "no-code", "ai operations", "revenue operations", "growth analyst", "insights analyst", "business analytics manager",
+                "mis analyst", "analytics lead", "data analyst sql power bi"]
+QUERIES_OPS = ["program manager", "operations manager", "data analytics manager", "project manager",
                "chief of staff", "partnerships manager", "implementation manager", "strategy and operations"]
 
 TECH = re.compile(r"analy|business intelligence|\bbi\b|power ?bi|tableau|looker|insight|reporting|\bdata\b|sql|automation|"
                   r"no-?code|low-?code|\bai\b|prompt|revops|revenue operations|product operations|growth", re.I)
 OPS = re.compile(r"operations|program|programme|project manager|customer success|chief of staff|partnership|strategy|"
                  r"implementation|onboarding|community|success manager|account manager", re.I)
-BAD = re.compile(r"intern\b|internship|junior|\bjr\b|entry|fresher|trainee|graduate|software engineer|developer|"
+BAD = re.compile(r"customer success|client success|merchant success|account manager|customer support|customer experience|intern\b|internship|junior|\bjr\b|entry|fresher|trainee|graduate|software engineer|developer|"
                  r"data engineer|scientist|machine learning|\bml\b|devops|security|sre\b|frontend|backend|full ?stack|"
                  r"accountant|nurse|driver|teacher|tutor|sales (executive|representative|development rep)|\bsdr\b|\bbdr\b|"
                  r"designer|copywriter|translator|medical|clinical|legal|lawyer|attorney|mechanical|electrical|civil engineer", re.I)
@@ -185,7 +186,7 @@ JUDGE = """You screen remote job openings for {NAME}. Facts about {FIRST}:
 {FACTS}
 He also builds websites and automation tools with AI-assisted coding (Python, SQL, dashboards, Gemini API).
 He wants WORK-FROM-HOME roles. First choice: business analytics, data analytics, BI/reporting, operations analytics,
-AI/automation and no-code roles. Also fine: program, operations, customer success, partnerships, chief of staff.
+AI/automation and no-code roles. Also fine: program, operations, partnerships, chief of staff. Never customer success, account management or support roles (fit 0-2).
 Minimum pay about 15 lakh a year in India (about USD 18,000+ for foreign remote jobs); mid-level or senior.
 
 For each job return:
