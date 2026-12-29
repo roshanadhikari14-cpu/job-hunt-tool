@@ -259,3 +259,38 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
     fn = {"daily": daily, "weekly": weekly}[(sys.argv[1:] or ["daily"])[0]]
     print(json.dumps(fn(mail="--no-mail" not in sys.argv), indent=1))
+
+
+# ---------- one-time reminders to the user's own Gmail (checked every few minutes from the n8n cloud sync) ----------
+def remind_at(when, subject, body):
+    """Queue a reminder email for the user at 'YYYY-MM-DDTHH:MM' (local time)."""
+    import dbcontacts as d
+    items = json.loads(d.get("reminders") or "[]")
+    items.append({"at": when, "subject": subject, "body": body, "sent": ""})
+    d.put("reminders", json.dumps(items))
+
+
+def send_due_reminders():
+    import email.utils
+    import smtplib
+    from email.message import EmailMessage
+    import dbcontacts as d
+    import mailer
+    items = json.loads(d.get("reminders") or "[]")
+    due = [r for r in items if not r["sent"] and r["at"] <= datetime.now().strftime("%Y-%m-%dT%H:%M")]
+    if not due:
+        return 0
+    cfg = _cfg()
+    _, sender, pw = mailer._mail_cfg(cfg)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
+        s.login(sender, pw)
+        for r in due:
+            m = EmailMessage()
+            m["From"] = email.utils.formataddr(("Job tool reminder", sender))
+            m["To"] = _to(cfg)
+            m["Subject"] = r["subject"]
+            m.set_content(r["body"])
+            s.send_message(m)
+            r["sent"] = datetime.now().isoformat(timespec="seconds")
+    d.put("reminders", json.dumps(items))
+    return len(due)

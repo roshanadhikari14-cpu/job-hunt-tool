@@ -364,6 +364,10 @@ class Handler(BaseHTTPRequestHandler):
                                  creationflags=0x08000000)
                 return self.send(200, {"started": "campus"})
             if u.path == "/api/auto/cloud":
+                try:
+                    reports.send_due_reminders()             # one-time reminder emails to you, when their time comes
+                except Exception as e:
+                    log.warning("reminders: %s", e)
                 return self.send(200, cloud_start(b.get("mode", "full")))
             if u.path == "/api/auto/fix":
                 return self.send(200, autopilot.fix())
@@ -484,6 +488,13 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     threading.Thread(target=reply_watcher, daemon=True).start()
     log.info("Dashboard server on %s", URL)
+
+    def warm_up():                          # score the jobs once now, so the first page opens fast too
+        try:
+            dashboard.render(Tracker(DB), server=True)
+        except Exception as e:
+            log.warning("warm-up: %s", e)
+    threading.Thread(target=warm_up, daemon=True).start()
     if "--open" in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(URL)).start()
     server.serve_forever()
