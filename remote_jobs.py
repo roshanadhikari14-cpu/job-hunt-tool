@@ -353,7 +353,7 @@ def run(tailor_top=25):
         j["track"] = track(j["title"])
         if not j["track"] and j["source"] not in indian_sites and not BAD.search(j["title"]):
             j["track"] = "other"                       # any other business role at a foreign remote employer: kept, listed lower
-        if j["source"] not in indian_sites and not re.search(r"remote|anywhere|worldwide|wfh|home", j["location"], re.I):
+        if j["source"] not in indian_sites and not re.search(r"remote|wfh|work from home", j["location"], re.I):
             j["location"] = f"Remote ({j['location']})"
         if j["track"] and key not in seen and geo_ok(j) and fresh(j, 45) and len(j["jd"]) > 150:
             seen.add(key)
