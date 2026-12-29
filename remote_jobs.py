@@ -34,12 +34,14 @@ QUERIES_OPS = ["program manager", "operations manager", "data analytics manager"
 
 TECH = re.compile(r"analy|business intelligence|\bbi\b|power ?bi|tableau|looker|insight|reporting|\bdata\b|sql|automation|"
                   r"no-?code|low-?code|\bai\b|prompt|revops|revenue operations|product operations|growth", re.I)
-OPS = re.compile(r"operations|program|programme|project manager|customer success|chief of staff|partnership|strategy|"
-                 r"implementation|onboarding|community|success manager|account manager", re.I)
+OPS = re.compile(r"operations|program|programme|project manager|chief of staff|partnership|alliances|strategy|bizops|"
+                 r"implementation|onboarding|community|enablement|pmo|business development|delivery manager|"
+                 r"special projects|founder|planning", re.I)
 BAD = re.compile(r"customer success|client success|merchant success|account manager|customer support|customer experience|intern\b|internship|junior|\bjr\b|entry|fresher|trainee|graduate|software engineer|developer|"
                  r"data engineer|scientist|machine learning|\bml\b|devops|security|sre\b|frontend|backend|full ?stack|"
                  r"accountant|nurse|driver|teacher|tutor|sales (executive|representative|development rep)|\bsdr\b|\bbdr\b|"
-                 r"designer|copywriter|translator|medical|clinical|legal|lawyer|attorney|mechanical|electrical|civil engineer", re.I)
+                 r"designer|copywriter|translator|medical|clinical|legal|lawyer|attorney|mechanical|electrical|civil engineer|"
+                 r"\bengineer\b|architect|counsel|clinician|nurse|therapist|physician", re.I)
 OK_GEO = re.compile(r"anywhere|worldwide|global|india|asia|apac|remote$|^remote|emea.*apac|international", re.I)
 FOREIGN_ONLY = re.compile(r"^(usa?|united states|us only|canada|uk|united kingdom|europe|eu|latam|brazil|germany|"
                           r"australia|new zealand|mexico|philippines|south africa|north america)", re.I)
@@ -86,7 +88,7 @@ def remoteok():
 
 def himalayas():
     out = []
-    for off in range(0, 400, 20):
+    for off in range(0, 2000, 20):
         try:
             jobs = get(f"https://himalayas.app/jobs/api?limit=20&offset={off}").get("jobs") or []
         except Exception as e:
@@ -156,7 +158,115 @@ def jobspy_remote():
     return out
 
 
-SOURCES = [remotive, remoteok, himalayas, jobicy, wwr, jobspy_remote]
+# ---------- foreign companies' own job boards (official public APIs: Greenhouse, Lever, Ashby) ----------
+GREENHOUSE = ["gitlab", "remotecom", "canonical", "elastic", "mongodb", "datadog", "cloudflare", "twilio", "airtable",
+              "coinbase", "stripe", "figma", "dropbox", "okta", "gusto", "grafanalabs", "hashicorp", "postman",
+              "browserstack", "chargebee", "clevertap", "druva", "innovaccer", "sprinklr", "toast", "samsara", "rubrik",
+              "databricks", "planetscale", "vercel", "duolingo", "reddit", "discord", "pinterest", "lyft", "affirm",
+              "robinhood", "instacart", "asana", "hubspot", "zscaler", "newrelic", "pagerduty", "sumologic", "contentful",
+              "algolia", "amplitude", "mixpanel", "braze", "intercom", "zendesk", "github", "automatticcareers",
+              "wikimedia", "mozilla", "doordash", "brex", "chime", "plaid", "carta", "lattice", "cultureamp",
+              "airbnb", "smartsheet", "squarespace", "wise", "revolut", "n26", "monzo", "thoughtworks", "toptal",
+              "turing", "andela", "hackerrank", "freshworks", "phonepe", "groww", "meesho", "cred", "zeta", "slice",
+              "razorpaysoftwareprivatelimited", "bitgo", "kraken", "chainalysis", "consensys", "fivetran", "dbtlabsinc",
+              "hightouch", "census", "segment", "launchdarkly", "sentry", "circleci", "netlify", "cockroachlabs",
+              "yugabyte", "couchbase", "neo4j", "redis", "clickhouse", "starburst", "dremio", "collibra", "alation",
+              "atlan", "thoughtspot", "sisense", "domo", "celonis", "uipath", "automationanywhere", "workato", "tray",
+              "zapier", "calendly", "loom", "miro", "canva", "atlassian", "zoominfo", "gong", "outreach", "seismic",
+              "highspot", "clari", "6sense", "demandbase", "sprout", "hootsuite", "later", "buffer", "doist", "toggl"]
+LEVER = ["palantir", "binance", "nielsen", "yugabyte", "zeta", "spotify", "plaid", "kraken123", "outreach", "mindtickle",
+         "highlevel", "cred", "jupiter", "upgrad", "whatfix", "leadsquared", "darwinbox", "hevodata", "atlan", "sprinto",
+         "rocketlane", "zluri", "postman", "paytm", "dream11", "swiggy", "zomato", "ola", "shopify", "wealthsimple",
+         "netflix", "eventbrite", "hive", "remote", "deel", "oyster", "velocityglobal", "papayaglobal", "safetyculture"]
+ASHBY = ["deel", "zapier", "notion", "linear", "ramp", "openai", "posthog", "supabase", "replit", "vanta", "airwallex",
+         "multiplier", "oyster", "remote", "hubstaff", "close", "doist", "buffer", "ghost", "cal.com", "retool",
+         "mercury", "anthropic", "cohere", "perplexity", "elevenlabs", "runway", "scale", "glean", "writer", "jasper",
+         "clay", "attio", "pylon", "commonroom", "hex", "modal", "dagster", "astronomer", "airbyte", "metabase",
+         "lightdash", "omni", "sigma", "mode", "rippling", "pave", "lattice", "leapsome", "workrise", "sardine"]
+
+NOT_INDIA = re.compile(r"\b(us|u\.s\.|usa|united states|canada|uk|united kingdom|europe|eu|emea|latam|brazil|germany|france|"
+                       r"spain|poland|portugal|netherlands|ireland|australia|new zealand|mexico|philippines|japan|singapore only|"
+                       r"americas|north america|south africa|nigeria|kenya|argentina|colombia|israel|new york|san francisco|"
+                       r"london|berlin|toronto|seattle|austin|chicago|boston)\b", re.I)
+INDIA_OK = re.compile(r"india|bengaluru|bangalore|apac|asia|anywhere|worldwide|global|any location|remote\s*$|^remote\s*$", re.I)
+
+
+def foreign_geo_ok(loc):
+    """Remote and open to someone in India: says India/APAC/anywhere, or plain 'Remote' with no other country."""
+    loc = (loc or "").strip()
+    if re.search(r"india|bengaluru|bangalore|apac|asia|anywhere|worldwide", loc, re.I):
+        return bool(re.search(r"remote|anywhere|worldwide|wfh|home", loc, re.I))      # an India office job is not WFH
+    return bool(re.fullmatch(r"\(?\s*(fully\s+)?remote\s*\)?", loc, re.I)) and not NOT_INDIA.search(loc)
+
+
+def _board(kind, org):
+    out = []
+    try:
+        if kind == "greenhouse":
+            data = get(f"https://boards-api.greenhouse.io/v1/boards/{org}/jobs?content=true", timeout=40).get("jobs") or []
+            for j in data:
+                out.append(job("greenhouse", j["id"], j.get("title"), org.title(), j.get("absolute_url"),
+                               (j.get("location") or {}).get("name", ""), "", j.get("updated_at", ""),
+                               html.unescape(j.get("content") or "")))
+        elif kind == "lever":
+            for j in get(f"https://api.lever.co/v0/postings/{org}?mode=json", timeout=40) or []:
+                c = j.get("categories") or {}
+                loc = ", ".join(c.get("allLocations") or [c.get("location") or ""])
+                if (j.get("workplaceType") or "") == "remote" and "remote" not in loc.lower():
+                    loc = (loc + " (Remote)").strip()
+                posted = datetime.fromtimestamp(j["createdAt"] / 1000).isoformat() if j.get("createdAt") else ""
+                out.append(job("lever", j["id"], j.get("text"), org.title(), j.get("hostedUrl"), loc, "", posted,
+                               (j.get("descriptionPlain") or "") + " " + " ".join(l.get("content", "") for l in j.get("lists") or [])))
+        else:
+            data = get(f"https://api.ashbyhq.com/posting-api/job-board/{org}?includeCompensation=true", timeout=40).get("jobs") or []
+            for j in data:
+                loc = j.get("location") or ""
+                if j.get("isRemote") and "remote" not in loc.lower():
+                    loc += " (Remote)"
+                extra = ", ".join(a.get("location", "") for a in j.get("secondaryLocations") or [])
+                out.append(job("ashby", j.get("id"), j.get("title"), org.title(), j.get("jobUrl"),
+                               (loc + (", " + extra if extra else "")).strip(", "),
+                               (j.get("compensation") or {}).get("compensationTierSummary") or "", j.get("publishedAt", ""),
+                               j.get("descriptionPlain") or j.get("descriptionHtml") or ""))
+    except Exception as e:
+        log.debug("%s %s: %s", kind, org, str(e)[:80])
+    return out
+
+
+def company_boards():
+    tasks = [("greenhouse", o) for o in GREENHOUSE] + [("lever", o) for o in LEVER] + [("ashby", o) for o in ASHBY]
+    out = []
+    with ThreadPoolExecutor(12) as ex:
+        for res in ex.map(lambda t: _board(*t), tasks):
+            out += [j for j in res if foreign_geo_ok(j["location"])]
+    return out
+
+
+def workingnomads():
+    out = []
+    for j in get("https://www.workingnomads.com/api/exposed_jobs/", timeout=40) or []:
+        out.append(job("workingnomads", hashlib.sha1((j.get("url") or "").encode()).hexdigest()[:12], j.get("title"),
+                       j.get("company_name"), j.get("url"), j.get("location") or "Anywhere", "", j.get("pub_date", ""),
+                       j.get("description")))
+    return out
+
+
+def arbeitnow():
+    out = []
+    for page in range(1, 6):
+        try:
+            data = get(f"https://www.arbeitnow.com/api/job-board-api?page={page}", timeout=40).get("data") or []
+        except Exception:
+            break
+        for j in data:
+            if j.get("remote"):
+                posted = datetime.fromtimestamp(j["created_at"]).isoformat() if j.get("created_at") else ""
+                out.append(job("arbeitnow", j.get("slug"), j.get("title"), j.get("company_name"), j.get("url"),
+                               j.get("location") or "Remote", "", posted, j.get("description")))
+    return out
+
+
+SOURCES = [remotive, remoteok, himalayas, jobicy, wwr, company_boards, workingnomads, arbeitnow, jobspy_remote]
 
 
 # ---------- filtering ----------
@@ -170,6 +280,10 @@ def geo_ok(j):
     loc = j["location"]
     if j["source"] in ("linkedin", "indeed", "naukri", "glassdoor"):
         return True
+    if j["source"] in ("greenhouse", "lever", "ashby"):
+        return True                                   # already checked in company_boards()
+    if NOT_INDIA.search(j["location"]) and not re.search(r"india|apac|asia|anywhere|worldwide", j["location"], re.I):
+        return False
     parts = [p.strip() for p in re.split(r"[,/;|]", loc) if p.strip()]
     return (not parts or any(OK_GEO.search(p) for p in parts)) and not all(FOREIGN_ONLY.search(p) for p in parts)
 
@@ -233,10 +347,15 @@ def run(tailor_top=25):
             log.info("%s: %d openings", src.__name__, len(res))
             found += res
     seen, jobs = set(), []
+    indian_sites = ("linkedin", "indeed", "naukri", "glassdoor")
     for j in found:
         key = (j["title"].lower(), j["company"].lower())
         j["track"] = track(j["title"])
-        if j["track"] and key not in seen and geo_ok(j) and fresh(j) and len(j["jd"]) > 150:
+        if not j["track"] and j["source"] not in indian_sites and not BAD.search(j["title"]):
+            j["track"] = "other"                       # any other business role at a foreign remote employer: kept, listed lower
+        if j["source"] not in indian_sites and not re.search(r"remote|anywhere|worldwide|wfh|home", j["location"], re.I):
+            j["location"] = f"Remote ({j['location']})"
+        if j["track"] and key not in seen and geo_ok(j) and fresh(j, 45) and len(j["jd"]) > 150:
             seen.add(key)
             jobs.append(j)
     log.info("kept %d of %d after title, location, date and duplicate checks", len(jobs), len(found))
@@ -244,7 +363,7 @@ def run(tailor_top=25):
     known = {r[0] for r in t.db.execute("SELECT job_id FROM remote_judged")} if _table(t) else set()
     for j in jobs:
         j["new"] = j["id"] not in known
-    judge([j for j in jobs if j["new"]], cfg)
+    judge([j for j in jobs if j["new"] and j["track"] != "other"], cfg)     # AI scores your role families
     for j in jobs:
         if j.get("fit") is None:
             row = t.db.execute("SELECT fit, remote, why, gaps FROM remote_judged WHERE job_id=?", (j["id"],)).fetchone()
@@ -253,10 +372,10 @@ def run(tailor_top=25):
         if j.get("fit") is not None:
             t.db.execute("INSERT OR REPLACE INTO remote_judged VALUES (?,?,?,?,?,?)",
                          (j["id"], j["fit"], j["remote"], j["why"], j["gaps"], datetime.now().isoformat(timespec="seconds")))
-            if j["remote"] != "no" and j["fit"] >= 5:
-                t.save_job("remote", j["id"], j["title"], j["company"], j["url"], location=j["location"],
-                           salary=j["salary"], posted=j["posted"])
-                t.save_jd("remote", j["id"], j["jd"])
+        if j.get("remote") != "no" and (j.get("fit") is None or j["fit"] >= 4):   # unscored ones too (AI busy)
+            t.save_job("remote", j["id"], j["title"], j["company"], j["url"], location=j["location"],
+                       salary=j["salary"], posted=j["posted"])
+            t.save_jd("remote", j["id"], j["jd"])
     t.db.commit()
     good = sorted([j for j in jobs if (j.get("fit") or 0) >= 7 and j.get("remote") != "no"],
                   key=lambda j: (-j["fit"], j["track"] != "tech"))
@@ -300,7 +419,7 @@ def excel(jobs, good):
         for c in ws[1]:
             c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="0F2A4A")
         for j in rows:
-            ws.append([j.get("fit"), {"tech": "Analytics / tech", "ops": "Operations"}[j["track"]], j["title"], j["company"],
+            ws.append([j.get("fit"), {"tech": "Analytics / tech", "ops": "Operations", "other": "Other business role"}[j["track"]], j["title"], j["company"],
                        j["location"], j["salary"], j["posted"], j["source"], j.get("remote", ""), j.get("why", ""),
                        j.get("gaps", ""), j.get("resume", ""), j["url"]])
             ws.cell(ws.max_row, 13).hyperlink = j["url"]
@@ -317,11 +436,13 @@ def excel(jobs, good):
     ws.title = "Best matches (7+)"
     sheet(ws, good)
     sheet(wb.create_sheet("All remote openings"),
-          sorted(jobs, key=lambda j: (-(j.get("fit") or -1), j["track"] != "tech")))
+          sorted(jobs, key=lambda j: (-(j.get("fit") or -1), ["tech", "ops", "other"].index(j["track"]))))
     s = wb.create_sheet("Summary")
     s.append(["Remote job search", datetime.now().strftime("%d %b %Y %H:%M")])
     for src in sorted({j["source"] for j in jobs}):
         s.append([src, sum(j["source"] == src for j in jobs)])
+    s.append(["Foreign companies (not Indian job sites)", sum(j["source"] not in ("linkedin", "indeed", "naukri", "glassdoor") for j in jobs)])
+    s.append(["Your role families (analytics / ops)", sum(j["track"] != "other" for j in jobs)])
     s.append(["Best matches (fit 7+)", len(good)])
     s.append(["Analytics / tech among them", sum(j["track"] == "tech" for j in good)])
     path = Path.home() / "Downloads" / f"Remote_Jobs_{datetime.now():%Y-%m-%d}.xlsx"
