@@ -266,7 +266,33 @@ def arbeitnow():
     return out
 
 
-SOURCES = [remotive, remoteok, himalayas, jobicy, wwr, company_boards, workingnomads, arbeitnow, jobspy_remote]
+GREENHOUSE += ['typeform', 'deliveroo', 'trivago', 'agoda', 'doximity', 'oscar', 'zocdoc', 'calm', 'kickstarter', 'nextdoor', 'taskrabbit', 'upwork', 'udacity', 'datacamp', 'khanacademy', '2u', 'porter', 'bluestone', 'inmobi', 'glance', 'verse', 'highradius']
+LEVER += ['deputy', 'kavak', 'porter', 'pocketfm', 'mindtickle']
+ASHBY += ['notion', 'xero', 'wealthsimple', 'webflow', 'airwallex', 'nubank', 'headway', 'patreon', 'substack', 'quora', 'thumbtack', 'outschool', 'brainly', 'scaler', 'bureau', 'deliveroo']
+
+
+def remotive_all():
+    """Remotive's full current list (the keyword searches above only see part of it)."""
+    out = []
+    for j in get("https://remotive.com/api/remote-jobs", timeout=60).get("jobs") or []:
+        out.append(job("remotive", j["id"], j["title"], j["company_name"], j["url"], j.get("candidate_required_location"),
+                       j.get("salary"), j.get("publication_date"), j.get("description")))
+    return out
+
+
+def jobicy_geo():
+    out = []
+    for geo in ("apac", "india", "anywhere"):
+        try:
+            for j in get(f"https://jobicy.com/api/v2/remote-jobs?count=100&geo={geo}").get("jobs") or []:
+                out.append(job("jobicy", j["id"], j.get("jobTitle"), j.get("companyName"), j.get("url"), j.get("jobGeo"),
+                               "", j.get("pubDate"), j.get("jobDescription")))
+        except Exception as e:
+            log.info("jobicy %s: %s", geo, e)
+    return out
+
+
+SOURCES = [remotive, remotive_all, remoteok, himalayas, jobicy, jobicy_geo, wwr, company_boards, workingnomads, arbeitnow, jobspy_remote]
 
 
 # ---------- filtering ----------
