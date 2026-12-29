@@ -1230,7 +1230,15 @@
           color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
   .gtab:hover { color: var(--text); }
   .gtab.on { color: var(--text); border-bottom-color: var(--accent); }
-  .groups + .view-tabs { margin-top: 12px !important; position: static !important; }
+  .nav-shell + .view-tabs { margin-top: 10px !important; position: static !important; }
+  .nav-shell { position: sticky; top: 0; z-index: 40; background: var(--bg, var(--surface-2, #f5f6fa)); padding-top: 6px; }
+  .nav-shell .groups { margin: 12px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .gtab { white-space: nowrap; }
+  .gtab .gn { font-size: 11px; font-weight: 600; color: var(--muted); background: var(--surface-2, rgba(0,0,0,.05)); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+  .gtab .gn:empty { display: none; }
+  .gtab.on .gn { color: var(--accent); }
+  .group-help { margin: 8px 0 0; padding-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .group-help b { color: var(--text); font-weight: 600; }
   .view-tabs.solo, .view-tabs .ptab[hidden] { display: none !important; }
   .rp-plan { margin: 6px 0 14px; padding: 12px 16px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: 14px; }
   .rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
@@ -1307,14 +1315,17 @@
 </header>
 
 <main class="wrap">
+  <div class="nav-shell">
   <nav class="groups" role="tablist" aria-label="Sections">
-    <button class="gtab" role="tab" data-group="report">Mail report</button>
+    <button class="gtab" role="tab" data-group="report">Today's report <span class="gn" id="gn-report"></span></button>
+    <button class="gtab" role="tab" data-group="jobs">Jobs <span class="gn" id="gn-jobs"></span></button>
+    <button class="gtab" role="tab" data-group="outreach">Emails <span class="gn" id="gn-outreach"></span></button>
+    <button class="gtab" role="tab" data-group="people">Contacts <span class="gn" id="gn-people"></span></button>
     <button class="gtab" role="tab" data-group="research">Research</button>
-    <button class="gtab" role="tab" data-group="outreach">Emails</button>
-    <button class="gtab" role="tab" data-group="jobs">Jobs</button>
-    <button class="gtab" role="tab" data-group="people">Contacts</button>
     <button class="gtab" role="tab" data-group="auto">Automation</button>
   </nav>
+  <p class="group-help" id="group-help"></p>
+  </div>
   <div class="portal-tabs view-tabs" role="tablist" aria-label="View">
     <button class="ptab" role="tab" data-group="report" data-view="report" aria-selected="false" hidden>Report</button>
     <button class="ptab" role="tab" data-group="research" data-view="research" aria-selected="false" hidden>Research</button>
@@ -1679,6 +1690,7 @@
     </div>
     <p class="hint">Download, then in the new Google Sheet: <b>File → Import → Upload</b> and pick <b>job-contacts.csv</b>. The download follows the search and role filter above.</p>
     <div class="table-wrap"><table class="ctable" id="ctable"></table></div>
+    <button class="btn" id="ct-more" hidden style="margin:12px 0">Show more</button>
   </div>
   </div>
 
@@ -2195,9 +2207,12 @@ function filteredContacts() {
   const q = $('cq').value.trim().toLowerCase(), r = $('crole').value;
   return CONTACTS.filter(p => (!r || p.role === r) && (!q || `${p.name} ${p.title} ${p.company}`.toLowerCase().includes(q)));
 }
+let ctLimit = 100;
 function renderContacts() {
-  const rows = filteredContacts();
+  const all = filteredContacts(), rows = all.slice(0, ctLimit);
   $('contacts-count').textContent = CONTACTS.length;
+  $('ct-more').hidden = all.length <= ctLimit;
+  $('ct-more').textContent = `Show more (showing ${rows.length} of ${all.length})`;
   $('ctable').innerHTML = '<thead><tr><th>Name</th><th>Role</th><th>Title</th><th>Company</th><th>Open roles there</th><th>Email</th></tr></thead><tbody>' +
     (rows.map(p => `<tr>
       <td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a></td>
@@ -2460,6 +2475,8 @@ function showView(v, scope) {
   VIEWS.forEach(x => { $('view-' + x).hidden = v !== x; });
   const g = (document.querySelector(`.view-tabs .ptab[data-view="${v}"]`) || {}).dataset?.group || 'jobs';
   document.querySelectorAll('.gtab').forEach(b => b.classList.toggle('on', b.dataset.group === g));
+  if ($('group-help')) $('group-help').innerHTML = GROUP_HELP[g] || '';
+  if (!window._fromHash) { const h = '#' + (v === 'main' ? 'jobs-' + SCOPE : v); if (location.hash !== h) history.pushState(null, '', h); }
   let n = 0;
   document.querySelectorAll('.view-tabs .ptab').forEach(b => { const show = b.dataset.group === g && b.dataset.view !== 'report'; b.hidden = !show; n += show; });
   document.querySelector('.view-tabs').classList.toggle('solo', n < 2);
@@ -2690,7 +2707,8 @@ renderJobs();
 renderContacts();
 renderFollowups();
 renderOverview();
-['cq', 'crole'].forEach(id => $(id).addEventListener('input', renderContacts));
+['cq', 'crole'].forEach(id => $(id).addEventListener('input', () => { ctLimit = 100; renderContacts(); }));
+$('ct-more').addEventListener('click', () => { ctLimit += 200; renderContacts(); });
 $('download-contacts').addEventListener('click', downloadContacts);
 const LI_FILTERS = ['lq', 'lstatus', 'ldateby', 'lwhen', 'lfrom', 'lto', 'lsector', 'lsort', 'lcq', 'lcrole', 'lcportal', 'lcdateby', 'lcwhen', 'lcjfrom', 'lcjto', 'lcemail', 'lcadded', 'lcfrom', 'lcto', 'lcsort'];
 try { const saved = JSON.parse(localStorage.getItem('li-filters') || '{}');
@@ -2709,7 +2727,23 @@ LI_FILTERS.forEach(id => $(id).addEventListener('input', () => {
 $('download-li-jobs').addEventListener('click', downloadLiJobs);
 $('download-li-people').addEventListener('click', downloadLiPeople);
 document.querySelectorAll('.view-tabs .ptab').forEach(b => b.addEventListener('click', () => showView(b.dataset.view, b.dataset.scope)));
-const GROUP_FIRST = { report: ['report'], research: ['research'], outreach: ['dbc'], jobs: ['main', 'all'], people: ['contacts'] };
+const GROUP_HELP = {
+  report: "<b>Today's report:</b> every email sent so far, whether it was opened or answered, and who gets a follow-up next.",
+  jobs: '<b>Jobs:</b> openings the tool found. Use the sub-tabs for colleges, work from home, analyst roles, campus portals, LinkedIn jobs and follow-ups on applications.',
+  outreach: '<b>Emails:</b> your three email lists. <b>Database list</b> = contacts mailed on weekdays 8 AM–12 noon. <b>LinkedIn posts</b> = hiring posts you apply to by email. <b>Manual emails</b> = ones you send yourself.',
+  people: '<b>Contacts:</b> recruiters, managers and senior leaders at companies with openings. Search, filter by role, or download for Google Sheets.',
+  research: '<b>Research:</b> companies and people the tool studied before writing to them.',
+  auto: '<b>Automation:</b> whether each scheduled job ran, when it runs next, n8n runs, daily report PDFs and anything that needed fixing.',
+};
+function fromHash() {
+  const h = location.hash.slice(1); if (!h) return false;
+  window._fromHash = true;
+  try { if (h.startsWith('jobs-')) showView('main', h.slice(5)); else if (VIEWS.includes(h)) showView(h); else return false; }
+  finally { window._fromHash = false; }
+  return true;
+}
+window.addEventListener('popstate', fromHash);
+const GROUP_FIRST = { report: ['report'], research: ['research'], outreach: ['dbc'], jobs: ['main', 'all'], people: ['contacts'], auto: ['auto'] };
 document.querySelectorAll('.gtab').forEach(b => b.addEventListener('click', () => showView(...GROUP_FIRST[b.dataset.group])));
 let RS = null;
 const STATE_TXT = { manual: 'in your Drafts', ready: 'email ready', sent: 'sent', skipped: 'left out', new: 'to check', pick: 'being written', drafting: 'going to Drafts', failed: 'failed' };
@@ -2926,8 +2960,9 @@ $('rp-csv').addEventListener('click', () => {
   a.download = 'mail-report.csv'; a.click();
 });
 (() => { const live = DATA.jobs.filter(j => j.st !== 'filtered');
-  ['college', 'wfh', 'analyst'].forEach(k => { $('sc-' + k + '-n').textContent = live.filter(SCOPES[k].ok).length || ''; }); })();
-try { const [v, sc] = (localStorage.getItem('dash-view') || 'report').split(':');
+  ['college', 'wfh', 'analyst'].forEach(k => { $('sc-' + k + '-n').textContent = live.filter(SCOPES[k].ok).length || ''; });
+  $('gn-jobs').textContent = live.length.toLocaleString('en-IN'); $('gn-people').textContent = CONTACTS.length.toLocaleString('en-IN'); })();
+if (!fromHash()) try { const [v, sc] = (localStorage.getItem('dash-view') || 'report').split(':');
   showView(VIEWS.includes(v) ? v : 'report', sc); } catch (e) { showView('report'); }
 if (RESTORE) requestAnimationFrame(() => window.scrollTo(0, RESTORE.y));
 
@@ -3048,7 +3083,7 @@ $('dbc-table').addEventListener('click', e => {
   $('dbc-modal').hidden = false; document.body.classList.add('modal-open');
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dbc-modal').hidden) $('dm-close').click(); });
-if (DATA.server) api('GET', '/api/dbc').then(s => { $('dbc-tab-n').textContent = num(s.counts.all); }).catch(() => {});
+if (DATA.server) api('GET', '/api/dbc').then(s => { $('dbc-tab-n').textContent = num(s.counts.all); if (s.counts.ready != null) { $('gn-outreach').textContent = num(s.counts.ready) + ' ready'; } }).catch(() => {});
 if (!$('view-dbc').hidden) loadDbc();
 
 /* ---------- LinkedIn posts tab ---------- */
